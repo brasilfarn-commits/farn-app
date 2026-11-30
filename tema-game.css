@@ -801,7 +801,7 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     z-index:1;
     background:linear-gradient(180deg,#ffffff 0%,#f6f7f4 100%);
     border-bottom:1px solid var(--mod-borda);
-    overflow:visible;
+    overflow:hidden;
 }
 .landing-hero::before {
     content:'';
@@ -828,8 +828,8 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     margin:0 auto;
     padding:56px 24px 62px;
     display:grid;
-    grid-template-columns:.9fr 1.1fr;
-    gap:46px;
+    grid-template-columns:1fr;
+    gap:24px;
     align-items:center;
 }
 .landing-hero-text h1 {
