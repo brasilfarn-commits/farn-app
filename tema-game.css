@@ -461,7 +461,7 @@ select option { background:#fff !important; color:var(--mod-tinta) !important; }
 .landing-news-right-head {
     background:
         linear-gradient(100deg, rgba(17,24,39,.97) 0%, rgba(31,41,55,.88) 48%, rgba(75,83,32,.55) 100%),
-        url('logo-farn.png.png') right center / contain no-repeat !important;
+        url('BSLOGO.png') right center / contain no-repeat !important;
     border:1px solid var(--mod-borda) !important;
     border-radius:14px !important;
     padding:18px !important;

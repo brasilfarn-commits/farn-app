@@ -31,7 +31,7 @@ $arquivos = @(
     'formado-acesso.js',
     'index.html',
     'login.html',
-    'logo-farn.png.png',
+    'BSLOGO.png',
     'migrar-docentes.html',
     'migrar-firestore.html',
     'noticias-feed.js',

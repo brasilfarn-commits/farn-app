@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farn-v146';
+const CACHE_NAME = 'farn-v147';
 const OFFLINE_URLS = [
     './',
     './index.html',
@@ -22,7 +22,7 @@ const OFFLINE_URLS = [
     './certificados.js',
     './ficha-geral-compartilhar.js',
     './manifest.json',
-    './logo-farn.png.png',
+    './BSLOGO.png',
     './consultar-regularidade.html',
     './configurar-servidor.html',
     './portal-aluno.html',

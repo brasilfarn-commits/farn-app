@@ -417,7 +417,7 @@ function backupProjetos() {
 
 /* ===== DADOS DA INSTITUICAO ===== */
 var configInstLogoData = null;
-var FARN_LOGO = 'logo-farn.png.png';
+var FARN_LOGO = 'BSLOGO.png';
 
 function configInstituicaoOpen() {
     document.getElementById('modal-config-inst-overlay').classList.remove('hidden');
