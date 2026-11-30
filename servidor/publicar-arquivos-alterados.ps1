@@ -33,7 +33,6 @@ $arquivos = @(
     'login.html',
     'admin-login.html',
     'BSLOGO.png',
-    'logo-hero.jpeg',
     'tema-game.css',
     'style.css',
     'portal-aluno.html',
