@@ -14,7 +14,7 @@ echo  ============================================
 echo.
 echo  Vai copiar as credenciais do tunel para o Ubuntu
 echo  e iniciar o tunel apontando para a porta 8787 dele.
-echo  Endereco: https://api.bsbrasil.com
+echo  Endereco: https://www.bsbrasil.com
 echo.
 echo  Digite a senha SSH quando pedir (pode pedir 3 vezes).
 echo.

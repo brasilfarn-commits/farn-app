@@ -139,7 +139,7 @@
       setTimeout(aguardarFirebase, 100);
       return;
     }
-    db = new FarnDB('https://api.bsbrasil.com');
+    db = new FarnDB('https://www.bsbrasil.com');
     iniciar();
   }
 

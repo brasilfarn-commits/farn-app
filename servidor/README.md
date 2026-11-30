@@ -2,10 +2,10 @@
 
 O servidor próprio publica **o app inteiro**: páginas, JavaScript, imagens, banco SQLite e os arquivos enviados pelo app (fotos, vídeos, apostilas, insignias). O Firebase Hosting não é mais necessário — isso também resolve a cota estourada do Hosting.
 
-**Endereço oficial (fixo):** `https://api.bsbrasil.com`
+**Endereço oficial (fixo):** `https://www.bsbrasil.com`
 
 ```
-Navegador  --->  https://api.bsbrasil.com  (túnel nomeado Cloudflare)
+Navegador  --->  https://www.bsbrasil.com  (túnel nomeado Cloudflare)
                           |
                           v
                  servidor.js (porta 8787)
@@ -15,12 +15,13 @@ Navegador  --->  https://api.bsbrasil.com  (túnel nomeado Cloudflare)
 ```
 
 O túnel é nomeado (`farn-api`), então a URL **nunca muda** ao reiniciar o PC ou o túnel.
+`https://api.bsbrasil.com` continua funcionando como atalho para o mesmo app.
 
 ## Rodar o site (servidor oficial = Ubuntu)
 
 1. No Ubuntu, o `farn-server` já serve o site e a API na porta 8787.
 2. No PC, rode `servidor\6-USAR-TUNEL-NO-UBUNTU.bat` — copia as credenciais
-   e abre `https://api.bsbrasil.com` apontando para o Ubuntu.
+   e abre `https://www.bsbrasil.com` apontando para o Ubuntu.
 3. Deixe essa janela aberta. Para atualizar o site, rode `PUBLICAR-ALTERADOS.bat`
    na raiz (envia os arquivos para `/opt/farn/servidor/public/`).
 

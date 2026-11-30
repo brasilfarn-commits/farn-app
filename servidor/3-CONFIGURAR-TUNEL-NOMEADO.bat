@@ -19,11 +19,11 @@ echo  ============================================
 echo.
 echo  Vai fazer login na Cloudflare, criar o tunel farn-api
 echo  e apontar o dominio da API para ele.
-echo  Endereco fixo: https://api.bsbrasil.com
+echo  Endereco fixo: https://www.bsbrasil.com
 echo.
 
 set "NOME=farn-api"
-set "DOMINIO=api.bsbrasil.com"
+set "DOMINIO=www.bsbrasil.com"
 
 echo.
 echo [1/3] Login na Cloudflare (abre o navegador)...

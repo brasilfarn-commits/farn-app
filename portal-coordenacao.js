@@ -21,7 +21,7 @@
     var CHAVE_SESSAO = 'coordenacao_sessao';
     /* Usa a MESMA instancia dos modulos do administrador (coordenacao.js e
        portal-permissoes.js), definida no inline script do HTML. */
-    var db = window.dbFirestore || new FarnDB('https://api.bsbrasil.com');
+    var db = window.dbFirestore || new FarnDB('https://www.bsbrasil.com');
 
     var pcoUser = null;
     var pcoCursos = [];

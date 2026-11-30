@@ -28,7 +28,7 @@
     var carregandoLista = false;
 
     function banco() {
-        if (!db) db = (typeof dbFirestore !== 'undefined' && dbFirestore) ? dbFirestore : new FarnDB('https://api.bsbrasil.com');
+        if (!db) db = (typeof dbFirestore !== 'undefined' && dbFirestore) ? dbFirestore : new FarnDB('https://www.bsbrasil.com');
         return db;
     }
 
