@@ -36,8 +36,8 @@
   <p>Configure o endereço do seu servidor caseiro. Depois disso, todos os acessos a dados saem do seu computador — <b>sem limite de leitura</b>.</p>
 
   <h2>1. Endereço do servidor</h2>
-  <label>URL do túnel HTTPS (trycloudflare.com)</label>
-  <input id="url" placeholder="https://xxxx-xxxx-xxxx.trycloudflare.com">
+  <label>URL da API (endereço fixo)</label>
+  <input id="url" placeholder="https://api.bsbrasil.com">
   <label>Token (opcional — deixe em branco se não configurou)</label>
   <input id="token" placeholder="Deixe em branco">
   <button onclick="salvar()">Salvar e usar servidor próprio</button>
@@ -54,8 +54,9 @@
 
   <div class="aviso">
     <b>Como funciona:</b> rode <code>servidor\1-INICIAR-SERVIDOR.bat</code> e depois
-    <code>servidor\2-INICIAR-TUNEL.bat</code>. Copie a URL <code>https://...trycloudflare.com</code>
-    que aparecer, cole acima e salve. Se o PC reiniciar, a URL muda — basta atualizar aqui.
+    <code>servidor\4-INICIAR-TUNEL-NOMEADO.bat</code>. O endereço
+    <code>https://api.bsbrasil.com</code> é fixo — não muda quando o PC ou o túnel reinicia.
+    Se o campo estiver vazio, esse endereço é usado automaticamente.
   </div>
 
   <h2>3. Padrão e limites</h2>
@@ -89,12 +90,13 @@
   </div>
 </div>
 
-<script src="farn-db.js?v=22"></script>
+<script src="farn-db.js?v=23"></script>
 <script>
 var CHAVE = 'farn_api_config';
-var URL_PADRAO = 'https://location-anthropology-martial-fares.trycloudflare.com';
+var URL_PADRAO = 'https://api.bsbrasil.com';
 var URL_NUVEM_ANTIGA = 'https://farn-api.farn-api-farn.workers.dev';
 var URLS_TUNEIS_ANTIGOS = [
+  'https://location-anthropology-martial-fares.trycloudflare.com',
   'https://lessons-refinance-likelihood-hop.trycloudflare.com',
   'https://howto-alliance-pest-contest.trycloudflare.com',
   'https://planets-linear-vbulletin-colin.trycloudflare.com',

@@ -1,6 +1,6 @@
 /* =====================================================================
    FARN DB - adaptador compatível com a API do Firestore usada pelo app.
-   Backend: Cloudflare Worker + D1 (farn-api).
+   Backend: servidor proprio (SQLite) via tunel nomeado Cloudflare.
    Troca apenas a linha que cria dbFirestore; o resto do código continua.
    ===================================================================== */
 (function (global) {
@@ -12,8 +12,9 @@
   var KEY_QUEUE = 'farn_db_queue_v1';
   var KEY_SINCE = 'farn_db_since_v1';
   var KEY_SYNC = 'farn_db_sync_v1';
-  var URL_PADRAO = 'https://location-anthropology-martial-fares.trycloudflare.com';
+  var URL_PADRAO = 'https://api.bsbrasil.com';
   var URLS_TUNEIS_ANTIGOS = [
+    'https://location-anthropology-martial-fares.trycloudflare.com',
     'https://lessons-refinance-likelihood-hop.trycloudflare.com',
     'https://howto-alliance-pest-contest.trycloudflare.com',
     'https://planets-linear-vbulletin-colin.trycloudflare.com',
@@ -26,9 +27,8 @@
        a URL do tunel em um unico lugar, sem editar os HTMLs. */
     var cfg = null;
     try { cfg = JSON.parse(localStorage.getItem('farn_api_config') || 'null'); } catch (e) {}
-    /* Tunel rapido troca de endereco ao reiniciar. Migracao automatica:
-       navegadores que salvaram qualquer URL antiga passam para a nova sem
-       que o usuario precise abrir a pagina de configuracao. */
+    /* Endereco fixo: nao muda mais quando o tunel reinicia. Ainda migramos
+       navegadores que salvaram URLs de tunel rapido antigas. */
     if (cfg) {
       var urlSalva = String(cfg.url || '').replace(/\/$/, '');
       if (URLS_TUNEIS_ANTIGOS.indexOf(urlSalva) >= 0) {
@@ -37,26 +37,19 @@
       }
     }
     var escolhida = (typeof window !== 'undefined' && window.FARN_API_URL) || '';
-    /* Pagina servida pelo proprio servidor Ubuntu (nao e file:// nem o
-       Firebase Hosting): a API esta na mesma origem. Vale mais que a URL
-       salva, que costuma ser um tunel rapido antigo. */
+    /* Somente a pagina servida pela propria API (api.bsbrasil.com) usa a
+       mesma origem. Um site estatico em www.bsbrasil.com NAO tem API na
+       mesma origem e continua usando a URL configurada. */
     var origemPropria = '';
     try {
       if (typeof location !== 'undefined' && location.protocol
           && location.protocol !== 'file:' && location.origin
-          && location.origin.indexOf('http') === 0) {
-        var host = location.hostname || '';
-        if (!/\.web\.app$|\.firebaseapp\.com$|\.firebaseio\.com$/.test(host)) {
-          origemPropria = location.origin;
-        }
+          && location.origin === 'https://api.bsbrasil.com') {
+        origemPropria = location.origin;
       }
     } catch (e) {}
     if (!escolhida && origemPropria) {
-      var urlSalva2 = (cfg && cfg.url) ? String(cfg.url).replace(/\/$/, '') : '';
-      var tunelSalvo = !urlSalva2
-        || /trycloudflare\.com$/.test(urlSalva2)
-        || URLS_TUNEIS_ANTIGOS.indexOf(urlSalva2) >= 0;
-      if (tunelSalvo || urlSalva2 === origemPropria) escolhida = origemPropria;
+      escolhida = origemPropria;
     }
     escolhida = escolhida || (cfg && cfg.url) || baseUrl || URL_PADRAO;
     this.baseUrl = String(escolhida).replace(/\/$/, '');

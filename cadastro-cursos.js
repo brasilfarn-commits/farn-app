@@ -986,7 +986,7 @@ function ccSiteBaseURL() {
         var cfg = JSON.parse(localStorage.getItem('farn_api_config') || 'null');
         if (cfg && cfg.url) return String(cfg.url).replace(/\/$/, '');
     } catch (e) {}
-    return 'https://location-anthropology-martial-fares.trycloudflare.com';
+    return 'https://api.bsbrasil.com';
 }
 
 /* Texto da mensagem enviada pelo WhatsApp ao aprovar o pre-inscrito.

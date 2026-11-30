@@ -1,7 +1,7 @@
 (function(){
   if (typeof firebase === 'undefined') return;
 
-  var db = new FarnDB('https://location-anthropology-martial-fares.trycloudflare.com');
+  var db = new FarnDB('https://api.bsbrasil.com');
   var storage = null;
   try { if (firebase.storage) storage = firebase.storage(); } catch(e) {}
   var _pendingFile = null;

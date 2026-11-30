@@ -139,7 +139,7 @@
       setTimeout(aguardarFirebase, 100);
       return;
     }
-    db = new FarnDB('https://location-anthropology-martial-fares.trycloudflare.com');
+    db = new FarnDB('https://api.bsbrasil.com');
     iniciar();
   }
 

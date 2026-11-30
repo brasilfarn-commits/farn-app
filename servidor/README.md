@@ -1,9 +1,11 @@
-# FARN — tudo no servidor Ubuntu (site + dados + arquivos)
+# FARN — servidor próprio com endereço fixo
 
 O servidor próprio publica **o app inteiro**: páginas, JavaScript, imagens, banco SQLite e os arquivos enviados pelo app (fotos, vídeos, apostilas, insignias). O Firebase Hosting não é mais necessário — isso também resolve a cota estourada do Hosting.
 
+**Endereço oficial (fixo):** `https://api.bsbrasil.com`
+
 ```
-Navegador  --->  https://xxxx.trycloudflare.com  (túnel HTTPS)
+Navegador  --->  https://api.bsbrasil.com  (túnel nomeado Cloudflare)
                           |
                           v
                  servidor.js (porta 8787)
@@ -12,12 +14,17 @@ Navegador  --->  https://xxxx.trycloudflare.com  (túnel HTTPS)
               (site)     (SQLite)   (uploads)
 ```
 
-## Publicar (no PC, quando quiser atualizar o Ubuntu)
+O túnel é nomeado (`farn-api`), então a URL **nunca muda** ao reiniciar o PC ou o túnel.
 
-1. Dê **duplo clique em `PUBLICAR-NO-UBUNTU.bat`** (na raiz do projeto).
-2. Digite a senha SSH do usuário `farn` quando o `scp`/`ssh` pedir (pode pedir 2 ou 3 vezes).
-3. O script envia os arquivos, reinicia `farn-server` e mostra no final a **URL do túnel**.
-4. Abra essa URL no navegador. Não precisa mais abrir `farn-app.web.app`.
+## Rodar o site (PC que serve o túnel)
+
+1. `servidor\1-INICIAR-SERVIDOR.bat` — sobe a API e o site na porta 8787.
+2. `servidor\4-INICIAR-TUNEL-NOMEADO.bat` — abre `https://api.bsbrasil.com`.
+3. Deixe as duas janelas abertas. Para atualizar o site, rode
+   `servidor\SINCRONIZAR-SITE-LOCAL.bat` (copia os arquivos da raiz para `servidor\public`).
+
+Para publicar também o espelho no Ubuntu, use `PUBLICAR-ALTERADOS.bat` na raiz.
+O endereço oficial continua sendo `https://api.bsbrasil.com`.
 
 Se quiser enviar só o `servidor.js` (sem o site todo):
 ```

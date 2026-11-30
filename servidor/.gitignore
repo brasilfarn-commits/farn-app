@@ -1,4 +1,5 @@
 dados/
+public/
 cloudflared.exe
 *.db
 *.db-*
