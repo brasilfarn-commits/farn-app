@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title FARN - Tunel nomeado no Ubuntu (api.bsbrasil.com)
+title FARN - Tunel nomeado no Ubuntu (www.bsbrasil.com)
 cd /d "%~dp0"
 
 set "CFDIR=C:\Users\comse\.cloudflared"
@@ -31,11 +31,11 @@ if not exist "%CFDIR%\%TUNNELID%.json" (
 )
 
 echo [1/4] Preparando pasta no Ubuntu...
-ssh -o StrictHostKeyChecking=no %DEST% "mkdir -p ~/.cloudflared"
+ssh -o StrictHostKeyChecking=no %DEST% "mkdir -p ~/farn-cloudflared"
 if errorlevel 1 goto :ERRO
 
 echo [2/4] Copiando credenciais...
-scp -o StrictHostKeyChecking=no "%CFDIR%\cert.pem" "%CFDIR%\%TUNNELID%.json" %DEST%:~/.cloudflared/
+scp -o StrictHostKeyChecking=no "%CFDIR%\cert.pem" "%CFDIR%\%TUNNELID%.json" %DEST%:~/farn-cloudflared/
 if errorlevel 1 goto :ERRO
 
 echo [3/4] Parando tunel antigo no Ubuntu (se houver)...
@@ -45,7 +45,7 @@ echo [4/4] Iniciando o tunel nomeado no Ubuntu...
 echo.
 echo  Deixe esta janela ABERTA. Para parar: CTRL + C.
 echo.
-ssh -o StrictHostKeyChecking=no %DEST% "cloudflared tunnel run --url http://localhost:8787 %TUNNELID%"
+ssh -o StrictHostKeyChecking=no %DEST% "cloudflared tunnel --origincert ~/farn-cloudflared/cert.pem run --credentials-file ~/farn-cloudflared/%TUNNELID%.json --url http://localhost:8787 %TUNNELID%"
 pause
 exit /b
 
