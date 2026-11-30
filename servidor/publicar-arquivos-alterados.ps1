@@ -16,20 +16,45 @@ $origem = Split-Path -Parent $PSScriptRoot
 $remoto = "$Destino`:$PastaRemota/servidor/public/"
 
 $arquivos = @(
+    'admin-login.html',
     'aluno-acesso.js',
-    'formado-acesso.js',
     'app.js',
+    'atelie.html',
     'cadastro-cursos.js',
+    'certificados.js',
+    'configurar-servidor.html',
+    'consultar-regularidade.html',
     'coordenacao.js',
+    'criar-avaliacao-cff.html',
+    'diag-aulas.html',
+    'farn-db.js',
+    'formado-acesso.js',
     'index.html',
-    'noticias.html',
+    'login.html',
+    'logo-farn.png.png',
+    'migrar-docentes.html',
+    'migrar-firestore.html',
     'noticias-feed.js',
+    'noticias.html',
+    'oportunidades-portais.js',
+    'oportunidades.js',
     'portal-aluno.html',
+    'portal-coordenacao.html',
+    'portal-coordenacao.js',
+    'portal-curso.js',
+    'portal-docente.js',
     'portal-formado.html',
     'portal-formado.js',
     'portal-permissoes.js',
+    'pre-inscricao-via-link.html',
+    'recadastramento.html',
+    'restaurar-dados.html',
+    'restaurar-docentes.html',
+    'secao-avaliacao-cff.html',
+    'secao-avaliacao.html',
     'service-worker.js',
-    'style.css'
+    'style.css',
+    'whatfarn.html'
 )
 
 Write-Host '======================================================'
