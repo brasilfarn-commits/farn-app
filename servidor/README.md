@@ -16,15 +16,17 @@ Navegador  --->  https://api.bsbrasil.com  (túnel nomeado Cloudflare)
 
 O túnel é nomeado (`farn-api`), então a URL **nunca muda** ao reiniciar o PC ou o túnel.
 
-## Rodar o site (PC que serve o túnel)
+## Rodar o site (servidor oficial = Ubuntu)
 
-1. `servidor\1-INICIAR-SERVIDOR.bat` — sobe a API e o site na porta 8787.
-2. `servidor\4-INICIAR-TUNEL-NOMEADO.bat` — abre `https://api.bsbrasil.com`.
-3. Deixe as duas janelas abertas. Para atualizar o site, rode
-   `servidor\SINCRONIZAR-SITE-LOCAL.bat` (copia os arquivos da raiz para `servidor\public`).
+1. No Ubuntu, o `farn-server` já serve o site e a API na porta 8787.
+2. No PC, rode `servidor\6-USAR-TUNEL-NO-UBUNTU.bat` — copia as credenciais
+   e abre `https://api.bsbrasil.com` apontando para o Ubuntu.
+3. Deixe essa janela aberta. Para atualizar o site, rode `PUBLICAR-ALTERADOS.bat`
+   na raiz (envia os arquivos para `/opt/farn/servidor/public/`).
 
-Para publicar também o espelho no Ubuntu, use `PUBLICAR-ALTERADOS.bat` na raiz.
-O endereço oficial continua sendo `https://api.bsbrasil.com`.
+O PC também pode servir localmente com `1-INICIAR-SERVIDOR.bat` +
+`4-INICIAR-TUNEL-NOMEADO.bat`, mas o Ubuntu é a origem oficial dos dados.
+Não rode os dois túneis ao mesmo tempo.
 
 Se quiser enviar só o `servidor.js` (sem o site todo):
 ```
