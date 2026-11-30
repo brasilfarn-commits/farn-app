@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farn-v150';
+const CACHE_NAME = 'farn-v151';
 const OFFLINE_URLS = [
     './',
     './index.html',
@@ -53,12 +53,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
     /* A API do banco NAO pode ser servida do cache do service worker:
        o FarnDB ja mantem seus proprios dados offline e a fila de escrita.
-       Antes so era ignorado o workers.dev; com o servidor proprio (api.bsbrasil.com
-       ou qualquer outro dominio) as chamadas de API
-       acabavam sendo cacheadas aqui, servindo dados velhos e ate quebrando
-       telas. Por isso agora TODO request cross-origin passa direto. */
+       Qualquer request cross-origin passa direto. E, como o site e a API
+       agora estao na MESMA origem (www.bsbrasil.com), /api/* tambem tem
+       que passar direto — senao o navegador mostra dados velhos. */
     const url = new URL(e.request.url);
-    if (url.origin !== self.location.origin || e.request.method !== 'GET') return;
+    if (url.origin !== self.location.origin
+        || e.request.method !== 'GET'
+        || url.pathname.indexOf('/api/') === 0) return;
     e.respondWith(
         fetch(e.request).then(resp => {
             const clone = resp.clone();
