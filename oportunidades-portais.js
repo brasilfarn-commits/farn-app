@@ -139,7 +139,7 @@
       setTimeout(aguardarFirebase, 100);
       return;
     }
-    db = new FarnDB('https://lessons-refinance-likelihood-hop.trycloudflare.com');
+    db = new FarnDB('https://fluid-charge-happening-simpsons.trycloudflare.com');
     iniciar();
   }
 
