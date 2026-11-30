@@ -787,6 +787,7 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     display:flex;
     align-items:center;
     justify-content:center;
+    transform:translate(-189px, -189px);
 }
 .landing-hero-logo img {
     max-width:40%;
@@ -800,7 +801,7 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     z-index:1;
     background:linear-gradient(180deg,#ffffff 0%,#f6f7f4 100%);
     border-bottom:1px solid var(--mod-borda);
-    overflow:hidden;
+    overflow:visible;
 }
 .landing-hero::before {
     content:'';
