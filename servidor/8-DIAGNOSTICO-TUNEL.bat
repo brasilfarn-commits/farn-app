@@ -13,7 +13,7 @@ echo.
 echo  Digite a senha SSH quando pedir.
 echo.
 
-ssh -o StrictHostKeyChecking=no %DEST% "echo '--- CRON (linhas do FARN) ---'; crontab -l 2>/dev/null | grep farn-cloudflared || echo NENHUMA; echo; echo '--- PROCESSO cloudflared ---'; pgrep -a -x cloudflared || echo SEM_PROCESSO; echo; echo '--- SERVICO cron ---'; pgrep -a cron || echo SEM_CRON; echo; echo '--- ULTIMAS 40 LINHAS DO LOG ---'; tail -n 40 ~/farn-cloudflared-2/tunnel.log 2>/dev/null || echo SEM_LOG"
+ssh -o StrictHostKeyChecking=no %DEST% "echo '--- DATA ---'; date; echo; echo '--- CRON (linhas do FARN) ---'; crontab -l 2>/dev/null | grep farn-cloudflared || echo NENHUMA; echo; echo '--- PROCESSOS cloudflared ---'; ps -eo pid,args= | grep '[c]loudflared' || echo SEM_PROCESSO; echo; echo '--- SERVICO cron ---'; pgrep -a cron || echo SEM_CRON; echo; echo '--- LOG folder-3 (ultimas 60 linhas) ---'; tail -n 60 ~/farn-cloudflared-3/tunnel.log 2>/dev/null || echo SEM_LOG; echo; echo '--- ARQUIVOS folder-3 ---'; ls -la ~/farn-cloudflared-3 2>/dev/null || echo SEM_PASTA"
 
 echo.
 pause
