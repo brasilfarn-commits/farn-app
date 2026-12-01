@@ -310,6 +310,17 @@
         modal.scrollTop = 0;
     }
 
+    function pfImprimirCertificado() {
+        document.body.classList.add('pf-imprimindo');
+        try { window.print(); } catch (e) { console.error(e); document.body.classList.remove('pf-imprimindo'); }
+    }
+
+    window.addEventListener('beforeprint', function () {
+        var ov = document.getElementById('pf-cert-overlay');
+        if (ov && ov.style.display === 'flex') document.body.classList.add('pf-imprimindo');
+    });
+    window.addEventListener('afterprint', function () { document.body.classList.remove('pf-imprimindo'); });
+
     function pfAbrirCertificado(i) {
         var r = pfCertificados[i];
         if (!r) return;
@@ -333,6 +344,8 @@
         var verso = document.getElementById('pf-cert-verso');
         if (verso) {
             var papelVerso = r.papelVerso || r.verso || r.papel_verso || '';
+            var folha = document.getElementById('pf-cert-folha');
+            if (folha) folha.classList.toggle('pf-com-verso', !!papelVerso);
             var versoAspect = '297 / 210';
             var versoClasse = ' pf-verso-paisagem';
             var lblVerso = document.getElementById('pf-cert-verso-label');
@@ -372,6 +385,7 @@
         if (!ov) return;
         if (ev && ev.target !== ov) return;
         ov.style.display = 'none';
+        document.body.classList.remove('pf-imprimindo');
         pfResetarPreviewCertificado();
     }
 
@@ -462,6 +476,7 @@
     global.pfAbrirCertificado = pfAbrirCertificado;
     global.pfFecharCertificado = pfFecharCertificado;
     global.pfAlternarPreviewImpressao = pfAlternarPreviewImpressao;
+    global.pfImprimirCertificado = pfImprimirCertificado;
 
     window.addEventListener('DOMContentLoaded', async function () {
         if (global.farnManutencao && await global.farnManutencao.proteger(dbFirestore, 'formado', [PF_CHAVE])) return;
