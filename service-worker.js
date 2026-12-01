@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farn-v227';
+const CACHE_NAME = 'farn-v228';
 const OFFLINE_URLS = [
     './',
     './index.html',

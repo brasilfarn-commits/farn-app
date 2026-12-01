@@ -391,7 +391,7 @@
             : '<i class="fa-solid fa-print" style="margin-right:6px"></i> Visualizar Impressão';
         modal.scrollTop = 0;
         var alvo = document.getElementById('pf-cert-texto');
-        if (alvo) pfAjustarFonteDeclaracao(alvo, ativo ? 14 : 10);
+        if (alvo) pfAjustarFonteDeclaracao(alvo, ativo ? 18 : 10);
     }
 
     function pfPrintLimpar(folha) {
