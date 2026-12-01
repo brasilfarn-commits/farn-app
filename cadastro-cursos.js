@@ -810,7 +810,6 @@ function ccSimNaoSelect(id, valor) {
 }
 function ccFormUniformeSaudeHTML(p) {
     p = p || {};
-    alert('ccFormUniformeSaudeHTML chamado');
     var u = p.uniforme || {};
     var s = p.saude || {};
     function inp(chave, rotulo, val, tipo) {
@@ -2490,7 +2489,6 @@ async function ccIndEnviarCopia(id) {
 function ccIndPopularFormSelects() { /* formulario proprio ja vem preenchido */ }
 function ccIndFormProjetoChange() { ccFormProjetoChange('ccif'); }
 async function ccIndAbrirForm(id) {
-    alert('ccIndAbrirForm chamado id=' + id);
     var painel = document.getElementById('cc-ind-form-painel');
     var lista = document.getElementById('cc-ind-lista-wrap');
     if (!painel) return;
@@ -2506,7 +2504,7 @@ async function ccIndAbrirForm(id) {
     ccIndEditando = p;
     painel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function ccIndEditar(id) { alert('ccIndEditar chamado id=' + id); ccIndAbrirForm(id); }
+function ccIndEditar(id) { ccIndAbrirForm(id); }
 function ccIndVoltarForm() {
     ccIndFormaAtiva = false;
     ccIndEditando = null;
