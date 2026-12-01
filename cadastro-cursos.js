@@ -3821,8 +3821,8 @@ async function ccSalvarCertificado() {
         else { dados.criadoEm = new Date().toISOString(); refSalvo = await ccRef('certificados').add(dados); }
         var verif = await refSalvo.get();
         var verifData = verif && verif.exists ? verif.data() : null;
-        var dbg2 = document.getElementById('debug-validade');
-        if (dbg2) dbg2.textContent = 'SALVO OK. validade=[' + (dados.validade || '') + '] | LIDO DO BANCO=[' + (verifData ? (verifData.validade || 'VAZIO') : 'DOC_NAO_ENCONTRADO') + ']';
+        var msg = 'SALVO OK. validade=[' + (dados.validade || '') + '] | LIDO DO BANCO=[' + (verifData ? (verifData.validade || 'VAZIO') : 'DOC_NAO_ENCONTRADO') + ']';
+        alert(msg);
         ccFecharFormCert(); ccInitCertificados();
     } catch (e) {
         var dbg3 = document.getElementById('debug-validade');
