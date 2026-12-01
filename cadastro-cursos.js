@@ -2506,7 +2506,7 @@ async function ccIndAbrirForm(id) {
     ccIndEditando = p;
     painel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function ccIndEditar(id) { ccIndAbrirForm(id); }
+function ccIndEditar(id) { alert('ccIndEditar chamado id=' + id); ccIndAbrirForm(id); }
 function ccIndVoltarForm() {
     ccIndFormaAtiva = false;
     ccIndEditando = null;
