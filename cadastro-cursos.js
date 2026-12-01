@@ -3799,8 +3799,9 @@ async function ccSalvarCertificado() {
     var nome = ((document.getElementById('cc-cert-nome') || {}).value || '').trim();
     if (!nome) { alert('Informe o nome do certificado.'); return; }
     var id = (document.getElementById('cc-cert-id') || {}).value || '';
-    var validadeLida = ((document.getElementById('cc-cert-validade') || {}).value || '').trim();
-    alert('DEBUG validade lida: [' + validadeLida + ']');
+    var elVal = document.getElementById('cc-cert-validade');
+    var validadeLida = elVal ? String(elVal.value || '').trim() : 'ELEMENTO_NAO_ENCONTRADO';
+    alert('DEBUG validade: elemento=' + (!!elVal) + ' valor=[' + validadeLida + ']');
     var dados = {
         nome: nome,
         declaracao: ((document.getElementById('cc-cert-declaracao') || {}).value || '').trim(),
