@@ -300,11 +300,12 @@
         var qrUrl = mat && mat !== '---'
             ? 'https://api.qrserver.com/v1/create-qr-code/?data=' + encodeURIComponent(mat) + '&size=160x160&margin=2'
             : '';
+        var qrHtml = qrUrl ? '<img src="' + pfEsc(qrUrl) + '" alt="QR Code" class="pf-cert-qr">' : '';
         var moldura = document.getElementById('pf-cert-papel');
         if (moldura) {
             moldura.innerHTML = papel
                 ? '<img src="' + pfEsc(papel) + '" alt="Papel do certificado">'
-                  + (qrUrl ? '<img src="' + pfEsc(qrUrl) + '" alt="QR Code" class="pf-cert-qr">' : '')
+                  + qrHtml
                   + (mat && mat !== '---' ? '<div class="pf-cert-mat">' + pfEsc(mat) + '</div>' : '')
                 : '<div class="pf-aviso">Este certificado ainda não possui papel anexado.</div>';
         }
@@ -313,7 +314,10 @@
             var papelVerso = r.papelVerso || r.verso || r.papel_verso || '';
             verso.innerHTML = papelVerso
                 ? '<div class="pf-cert-verso-titulo">VERSO (A4)</div>'
-                  + '<img src="' + pfEsc(papelVerso) + '" alt="Papel verso do certificado">'
+                  + '<div class="pf-cert-verso-papel">'
+                  + '<img src="' + pfEsc(papelVerso) + '" alt="Papel verso do certificado" class="pf-cert-verso-img">'
+                  + qrHtml
+                  + '</div>'
                 : '';
         }
         var inst = r.instituicao || {};
