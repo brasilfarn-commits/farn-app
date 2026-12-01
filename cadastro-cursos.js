@@ -3741,6 +3741,7 @@ async function ccInitCertificados() {
                 + '<b style="font-size:13px">' + ccEsc(c.nome || 'Certificado') + '</b> '
                 + (c.ativo !== false ? '<span style="font-size:9px;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:8px;font-weight:800">ATIVO</span>' : '')
                 + '<div style="font-size:11px;color:#64748b;margin-top:4px">' + ccEsc(ccDeclaracaoPersonalizada(c).substring(0, 90)) + '</div>'
+                + (c.validade ? '<div style="font-size:11px;color:#1e40af;margin-top:4px;font-weight:700">Validade: ' + ccEsc(c.validade) + '</div>' : '')
                 + '<div style="display:flex;gap:6px;margin-top:8px">'
                 + '<button class="btn-outline btn-sm" onclick="ccVerCertificado(\'' + c._id + '\')"><i class="fa-solid fa-eye"></i> Ver</button>'
                 + '<button class="btn-outline btn-sm" onclick="ccAbrirFormCert(\'' + c._id + '\')"><i class="fa-solid fa-pen"></i></button>'
@@ -3757,6 +3758,7 @@ function ccAbrirFormCert(id) {
     set('cc-cert-nome', c ? c.nome : '');
     set('cc-cert-declaracao', c ? c.declaracao : '');
     set('cc-cert-instituicao', c ? c.instituicao : '');
+    set('cc-cert-validade', c ? c.validade : '');
     var at = document.getElementById('cc-cert-ativo'); if (at) at.checked = c ? c.ativo !== false : true;
     ccCertSetImagens(c);
     /* Novo certificado: vincula o campo instituicao com a instituicao
@@ -3801,6 +3803,7 @@ async function ccSalvarCertificado() {
         nome: nome,
         declaracao: ((document.getElementById('cc-cert-declaracao') || {}).value || '').trim(),
         instituicao: ((document.getElementById('cc-cert-instituicao') || {}).value || '').trim(),
+        validade: ((document.getElementById('cc-cert-validade') || {}).value || '').trim(),
         ativo: !!(document.getElementById('cc-cert-ativo') || {}).checked,
         frente: await ccCertLerImagem('cc-cert-frente'),
         verso: await ccCertLerImagem('cc-cert-verso'),
@@ -3829,6 +3832,7 @@ async function ccVerCertificado(id) {
         + img(c.frente) + img(c.verso)
         + '<h2 style="margin:18px 0;color:#0f172a">CERTIFICADO</h2>'
         + '<p style="font-size:14px;color:#334155;line-height:1.8">' + ccEsc(ccDeclaracaoPersonalizada(c)) + '</p>'
+        + (c.validade ? '<div style="margin-top:14px;font-size:12px;color:#1e40af;font-weight:800">Validade: ' + ccEsc(c.validade) + '</div>' : '')
         + '<div style="margin-top:36px;font-size:12px;color:#64748b">' + ccEsc(ccAtual ? ccAtual.nome : '') + '</div>'
         + '<div style="margin-top:10px;font-size:10px;color:#94a3b8">Prévia com os dados de '
         + ccEsc((ctx.pessoa && ctx.pessoa.nome) || '—') + '</div></div>';

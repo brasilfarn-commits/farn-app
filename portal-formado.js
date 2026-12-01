@@ -40,6 +40,8 @@
     var pfUser = null;
     var pfCursos = [];
     var pfCertificados = [];
+    var pfCertCountdowns = [];
+    var pfCertCountdownTimer = null;
 
     function pfEsc(v) {
         return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -70,6 +72,42 @@
         var d = new Date(s);
         if (isNaN(d.getTime())) return s.slice(0, 10);
         return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+    }
+    function pfParseValidade(v) {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return null;
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+            var p = s.slice(0, 10).split('-');
+            return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 23, 59, 59);
+        }
+        if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+            var pp = s.slice(0, 10).split('/');
+            return new Date(Number(pp[2]), Number(pp[1]) - 1, Number(pp[0]), 23, 59, 59);
+        }
+        var d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+    }
+    function pfValidadeTexto(v) {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return '';
+        var d = pfParseValidade(s);
+        return d ? pfDataBr(s) : s;
+    }
+    function pfAtualizarCountdowns() {
+        for (var k = 0; k < pfCertCountdowns.length; k++) {
+            var c = pfCertCountdowns[k];
+            if (!c.el || !c.el.isConnected) continue;
+            var diff = c.target - Date.now();
+            if (diff <= 0) { c.el.textContent = 'Validade expirada'; c.el.classList.add('pf-cd-expirado'); continue; }
+            var dias = Math.floor(diff / 86400000);
+            var horas = Math.floor((diff % 86400000) / 3600000);
+            var mins = Math.floor((diff % 3600000) / 60000);
+            var segs = Math.floor((diff % 60000) / 1000);
+            c.el.textContent = 'Contagem regressiva: ' + (dias > 0 ? dias + 'd ' : '')
+                + (horas < 10 ? '0' : '') + horas + ':'
+                + (mins < 10 ? '0' : '') + mins + ':'
+                + (segs < 10 ? '0' : '') + segs;
+        }
     }
     function pfErro(msg) {
         var e = document.getElementById('pf-erro');
@@ -273,18 +311,36 @@
         box.innerHTML = pfCertificados.map(function (r, i) {
             var inst = r.instituicao || {};
             var resumo = pfPersonalizar(r.declaracao || '').replace(/\s+/g, ' ').trim();
+            var target = pfParseValidade(r.validade);
+            var cdId = 'pf-cd-' + i;
+            var cdHtml = target
+                ? '<div class="pf-countdown" id="' + cdId + '"></div>'
+                : '';
             return '<div class="pf-item">'
                 + '<h3><i class="fa-solid fa-award" style="color:#1e40af"></i> ' + pfEsc(r.curso || r.nome || 'Certificado')
                 + ' <span class="pf-badge">CURSO CONCLUÍDO</span></h3>'
                 + '<div class="pf-grid">'
                 + pfCampo('Instituição', inst.nomeFantasia || inst.razaoSocial)
+                + pfCampoSe('Validade', pfValidadeTexto(r.validade))
                 + pfCampo('Atualizado em', pfDataBr(r.atualizadoEm || r.criadoEm))
                 + pfCampo('Origem', r._origem === 'curso' ? 'Certificado do curso' : 'Modelo administrativo')
                 + '</div>'
+                + cdHtml
                 + (resumo ? '<p>' + pfEsc(resumo.slice(0, 260)) + (resumo.length > 260 ? '...' : '') + '</p>' : '')
                 + '<button type="button" class="pf-btn" onclick="pfAbrirCertificado(' + i + ')"><i class="fa-solid fa-eye" style="margin-right:5px"></i> Visualizar</button>'
                 + '</div>';
         }).join('');
+
+        pfCertCountdowns = [];
+        pfCertificados.forEach(function (r, i) {
+            var t = pfParseValidade(r.validade);
+            if (!t) return;
+            var el = document.getElementById('pf-cd-' + i);
+            if (el) pfCertCountdowns.push({ el: el, target: t.getTime() });
+        });
+        pfAtualizarCountdowns();
+        if (pfCertCountdownTimer) clearInterval(pfCertCountdownTimer);
+        if (pfCertCountdowns.length) pfCertCountdownTimer = setInterval(pfAtualizarCountdowns, 1000);
     }
 
     /* Usa a mesma regra do Cadastro de Curso (formado-acesso.js) para que a
