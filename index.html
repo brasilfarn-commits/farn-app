@@ -105,15 +105,17 @@
             justify-content: space-between;
             gap: 16px;
         }
-        .landing-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .landing-brand { display: flex; align-items: stretch; gap: 12px; min-width: 0; }
         .landing-brand-logo {
-            width: 46px;
-            height: 46px;
+            height: 100%;
+            width: auto;
+            aspect-ratio: 1 / 1;
             object-fit: contain;
             border-radius: 50%;
             background: #fff;
             padding: 3px;
             border: 2px solid rgba(37,99,235,.45);
+            flex-shrink: 0;
         }
         .landing-brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
         .landing-brand-text strong { font-size: 17px; font-weight: 800; letter-spacing: .5px; color: #0f172a; }
@@ -856,6 +858,7 @@
             <button class="landing-menu-btn" onclick="landingToggleMenu()" aria-label="Abrir menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
             <div class="landing-header-inner">
                 <div class="landing-brand">
+                    <img data-farn-logo src="BSLOGO.png" alt="Logo da institui��o" class="landing-brand-logo">
                     <div class="landing-brand-text">
                         <strong id="landing-header-nome">FARN</strong>
                         <span id="landing-header-sub">Força Auxiliar de Resgate Nacional</span>
