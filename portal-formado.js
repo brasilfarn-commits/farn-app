@@ -307,7 +307,15 @@
         var rodape = [inst.nomeFantasia || inst.razaoSocial, inst.cnpj ? ('CNPJ: ' + inst.cnpj) : '']
             .filter(Boolean).join(' | ');
         var alvo = document.getElementById('pf-cert-texto');
-        if (alvo) alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
+        if (alvo) {
+            alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
+            var tam = 13;
+            alvo.style.fontSize = tam + 'px';
+            while (alvo.scrollHeight > alvo.clientHeight && tam > 7) {
+                tam -= 0.5;
+                alvo.style.fontSize = tam + 'px';
+            }
+        }
         var ov = document.getElementById('pf-cert-overlay');
         if (ov) { ov.style.display = 'flex'; ov.querySelector('.pf-cert-modal').scrollTop = 0; }
     }
