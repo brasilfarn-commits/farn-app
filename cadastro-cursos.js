@@ -810,6 +810,7 @@ function ccSimNaoSelect(id, valor) {
 }
 function ccFormUniformeSaudeHTML(p) {
     p = p || {};
+    console.log('ccFormUniformeSaudeHTML chamado');
     var u = p.uniforme || {};
     var s = p.saude || {};
     function inp(chave, rotulo, val, tipo) {
