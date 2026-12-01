@@ -333,14 +333,12 @@
         var verso = document.getElementById('pf-cert-verso');
         if (verso) {
             var papelVerso = r.papelVerso || r.verso || r.papel_verso || '';
-            var versoOrientacao = String(r.papelVersoOrientacao || ((Number(r.papelVersoLargura) || 0) > (Number(r.papelVersoAltura) || 0) ? 'paisagem' : 'retrato'));
-            if (versoOrientacao !== 'paisagem') versoOrientacao = 'retrato';
-            var versoAspect = versoOrientacao === 'paisagem' ? '297 / 210' : '210 / 297';
-            var versoClasse = versoOrientacao === 'paisagem' ? ' pf-verso-paisagem' : '';
+            var versoAspect = '297 / 210';
+            var versoClasse = ' pf-verso-paisagem';
             var lblVerso = document.getElementById('pf-cert-verso-label');
             if (lblVerso) {
                 lblVerso.style.display = papelVerso ? '' : 'none';
-                lblVerso.textContent = papelVerso ? 'Página 2 — Verso (A4 ' + versoOrientacao + ')' : '';
+                lblVerso.textContent = papelVerso ? 'Página 2 — Verso (A4 paisagem)' : '';
             }
             verso.innerHTML = papelVerso
                 ? '<div class="pf-cert-verso-titulo">VERSO (A4)</div>'
