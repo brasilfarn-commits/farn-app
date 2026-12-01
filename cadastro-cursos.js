@@ -3830,6 +3830,17 @@ async function ccSalvarCertificado() {
         alert('Erro ao salvar certificado: ' + e.message);
     }
 }
+async function ccTesteSalvarValidade() {
+    var id = (document.getElementById('cc-cert-id') || {}).value || '';
+    if (!id) { alert('Salve o certificado primeiro (precisa de ID).'); return; }
+    var val = ((document.getElementById('cc-cert-validade') || {}).value || '').trim();
+    try {
+        await ccRef('certificados', id).update({ validade: val, testeValidade: val });
+        var verif = await ccRef('certificados', id).get();
+        var vd = verif.exists ? verif.data() : null;
+        alert('TESTE: enviado=[' + val + '] | no banco validade=[' + (vd ? (vd.validade || 'VAZIO') : 'DOC') + '] testeValidade=[' + (vd ? (vd.testeValidade || 'VAZIO') : 'DOC') + ']');
+    } catch (e) { alert('ERRO TESTE: ' + e.message); }
+}
 async function ccExcluirCertificado(id) {
     if (!confirm('Excluir este certificado?')) return;
     try { await ccRef('certificados', id).delete(); ccInitCertificados(); } catch (e) { alert(e.message); }
