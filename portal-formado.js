@@ -223,11 +223,126 @@
         pfSetView('inicio');
     }
 
+    function pfUsVal(chave) {
+        var u = pfUser.uniforme || {};
+        var s = pfUser.saude || {};
+        if (/^uniforme/.test(chave)) {
+            var k = chave.replace('uniforme', '');
+            k = k.charAt(0).toLowerCase() + k.slice(1);
+            return u[k] || pfUser[chave] || '';
+        }
+        var k2 = chave.replace('saude', '');
+        k2 = k2.charAt(0).toLowerCase() + k2.slice(1);
+        return s[k2] || pfUser[chave] || '';
+    }
+    function pfSimNaoSelectHtml(id, valor) {
+        var v = String(valor == null ? '' : valor).trim().toLowerCase();
+        return '<select id="' + id + '" class="config-input" style="width:100%">'
+            + '<option value="">-</option>'
+            + '<option value="Sim"' + (v === 'sim' ? ' selected' : '') + '>Sim</option>'
+            + '<option value="Nao"' + (v === 'nao' || v === 'não' ? ' selected' : '') + '>Nao</option>'
+            + '</select>';
+    }
+    function pfUsInput(id, rotulo, valor) {
+        return '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">' + pfEsc(rotulo) + '</label>'
+            + '<input id="' + id + '" class="config-input" style="width:100%" value="' + pfEsc(valor == null ? '' : valor) + '"></div>';
+    }
+    function pfAbrirEditarUniformeSaude() {
+        var senha = window.prompt('Confirme sua senha para editar os dados:');
+        if (senha == null) return;
+        if (String(senha) !== String(pfUser.senha || '')) { alert('Senha incorreta.'); return; }
+        var form = document.getElementById('pf-us-form');
+        if (!form) return;
+        form.innerHTML = '<h3 style="font-size:13px;color:#1e293b;margin:0 0 8px"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Uniforme</h3>'
+            + '<div class="pf-grid">'
+            + pfUsInput('pf-us-uniformeCamisa', 'Tamanho de camisa', pfUsVal('uniformeCamisa'))
+            + pfUsInput('pf-us-uniformeCalca', 'Tamanho de calça OP', pfUsVal('uniformeCalca'))
+            + pfUsInput('pf-us-uniformeGondola', 'Tamanho de gôndola OP', pfUsVal('uniformeGondola'))
+            + pfUsInput('pf-us-uniformeBota', 'Tamanho de bota', pfUsVal('uniformeBota'))
+            + pfUsInput('pf-us-uniformeDiametroCabeca', 'Diâmetro da cabeça', pfUsVal('uniformeDiametroCabeca'))
+            + '</div>'
+            + '<h3 style="font-size:13px;color:#1e293b;margin:12px 0 8px"><i class="fa-solid fa-heart-pulse" style="margin-right:6px;color:#dc2626"></i>Saúde</h3>'
+            + '<div class="pf-grid">'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Hipertensão</label>' + pfSimNaoSelectHtml('pf-us-saudeHipertensao', pfUsVal('saudeHipertensao')) + '</div>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Diabete</label>' + pfSimNaoSelectHtml('pf-us-saudeDiabete', pfUsVal('saudeDiabete')) + '</div>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Atípico</label>' + pfSimNaoSelectHtml('pf-us-saudeAtipico', pfUsVal('saudeAtipico')) + '</div>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Fuma</label>' + pfSimNaoSelectHtml('pf-us-saudeFuma', pfUsVal('saudeFuma')) + '</div>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Bebida alco.</label>' + pfSimNaoSelectHtml('pf-us-saudeBebidaAlco', pfUsVal('saudeBebidaAlco')) + '</div>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Entorpecentes</label>' + pfSimNaoSelectHtml('pf-us-saudeEntorpecentes', pfUsVal('saudeEntorpecentes')) + '</div>'
+            + pfUsInput('pf-us-saudeAltura', 'Altura (m)', pfUsVal('saudeAltura'))
+            + pfUsInput('pf-us-saudePeso', 'Peso (kg)', pfUsVal('saudePeso'))
+            + pfUsInput('pf-us-saudeFatorRh', 'Fator RH', pfUsVal('saudeFatorRh'))
+            + '</div>';
+        var ov = document.getElementById('pf-us-overlay');
+        if (ov) ov.style.display = 'flex';
+    }
+    function pfFecharUsModal(ev) {
+        if (ev && ev.target !== document.getElementById('pf-us-overlay')) return;
+        var ov = document.getElementById('pf-us-overlay');
+        if (ov) ov.style.display = 'none';
+    }
+    async function pfSalvarUsModal() {
+        var senha = window.prompt('Confirme sua senha novamente para salvar:');
+        if (senha == null) return;
+        if (String(senha) !== String(pfUser.senha || '')) { alert('Senha incorreta.'); return; }
+        var cursoId = (pfCursos[0] && (pfCursos[0]._cursoId || pfCursos[0].cursoId)) || pfUser._cursoId || pfUser.cursoId;
+        var docId = pfUser._docId;
+        if (!cursoId || !docId) { alert('Não foi possível identificar seu cadastro.'); return; }
+        var uniforme = {
+            camisa: (document.getElementById('pf-us-uniformeCamisa') || {}).value || '',
+            calca: (document.getElementById('pf-us-uniformeCalca') || {}).value || '',
+            gondola: (document.getElementById('pf-us-uniformeGondola') || {}).value || '',
+            bota: (document.getElementById('pf-us-uniformeBota') || {}).value || '',
+            diametroCabeca: (document.getElementById('pf-us-uniformeDiametroCabeca') || {}).value || ''
+        };
+        var saude = {
+            hipertensao: (document.getElementById('pf-us-saudeHipertensao') || {}).value || '',
+            diabete: (document.getElementById('pf-us-saudeDiabete') || {}).value || '',
+            atipico: (document.getElementById('pf-us-saudeAtipico') || {}).value || '',
+            fuma: (document.getElementById('pf-us-saudeFuma') || {}).value || '',
+            bebidaAlco: (document.getElementById('pf-us-saudeBebidaAlco') || {}).value || '',
+            entorpecentes: (document.getElementById('pf-us-saudeEntorpecentes') || {}).value || '',
+            altura: (document.getElementById('pf-us-saudeAltura') || {}).value || '',
+            peso: (document.getElementById('pf-us-saudePeso') || {}).value || '',
+            fatorRh: (document.getElementById('pf-us-saudeFatorRh') || {}).value || ''
+        };
+        try {
+            await dbFirestore.collection('cursosCadastro').doc(cursoId).collection('individuos').doc(docId).update({
+                uniforme: uniforme,
+                saude: saude,
+                uniformeCamisa: uniforme.camisa,
+                uniformeCalca: uniforme.calca,
+                uniformeGondola: uniforme.gondola,
+                uniformeBota: uniforme.bota,
+                uniformeDiametroCabeca: uniforme.diametroCabeca,
+                saudeHipertensao: saude.hipertensao,
+                saudeDiabete: saude.diabete,
+                saudeAtipico: saude.atipico,
+                saudeFuma: saude.fuma,
+                saudeBebidaAlco: saude.bebidaAlco,
+                saudeEntorpecentes: saude.entorpecentes,
+                saudeAltura: saude.altura,
+                saudePeso: saude.peso,
+                saudeFatorRh: saude.fatorRh,
+                atualizadoEm: new Date().toISOString()
+            });
+            Object.assign(pfUser, { uniforme: uniforme, saude: saude });
+            ['Camisa','Calca','Gondola','Bota','DiametroCabeca'].forEach(function (k) { pfUser['uniforme' + k] = uniforme[k.charAt(0).toLowerCase() + k.slice(1)]; });
+            pfFecharUsModal();
+            pfCarregarDados();
+            alert('Dados salvos com sucesso.');
+        } catch (e) {
+            alert('Erro ao salvar: ' + e.message);
+        }
+    }
+
     function pfCarregarDados() {
         if (!pfUser) return;
         var box = document.getElementById('pf-dados');
         if (!box) return;
         var curso = pfCursos[0] || {};
+        function u(v) { return (pfUser.uniforme && pfUser.uniforme[v]) || pfUser['uniforme' + v.charAt(0).toUpperCase() + v.slice(1)] || pfUser[v] || ''; }
+        function s(v) { return (pfUser.saude && pfUser.saude[v]) || pfUser['saude' + v.charAt(0).toUpperCase() + v.slice(1)] || pfUser[v] || ''; }
         box.innerHTML = pfCampo('Nome completo', pfNome())
             + pfCampo('CPF', pfFmtCpf(pfUser.cpf))
             + pfCampo('Matrícula / Credencial', pfMatricula())
@@ -236,7 +351,30 @@
             + pfCampo('Projeto', curso._projeto)
             + pfCampo('Concluído em', pfDataBr(pfUser.formadoEm || curso.formadoEm))
             + pfCampo('E-mail', pfUser.email)
-            + pfCampo('WhatsApp', pfUser.whatsapp);
+            + pfCampo('WhatsApp', pfUser.whatsapp)
+            + '<div style="margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">'
+            + '<h3 style="font-size:13px;color:#1e293b;margin:0 0 8px"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Dados de uniforme</h3>'
+            + '<div class="pf-grid">'
+            + pfCampoSe('Camisa', u('camisa'))
+            + pfCampoSe('Calça OP', u('calca'))
+            + pfCampoSe('Gôndola OP', u('gondola'))
+            + pfCampoSe('Bota', u('bota'))
+            + pfCampoSe('Diâmetro cabeça', u('diametroCabeca'))
+            + '</div>'
+            + '<h3 style="font-size:13px;color:#1e293b;margin:12px 0 8px"><i class="fa-solid fa-heart-pulse" style="margin-right:6px;color:#dc2626"></i>Dados de saúde</h3>'
+            + '<div class="pf-grid">'
+            + pfCampoSe('Hipertensão', s('hipertensao'))
+            + pfCampoSe('Diabete', s('diabete'))
+            + pfCampoSe('Atípico', s('atipico'))
+            + pfCampoSe('Fuma', s('fuma'))
+            + pfCampoSe('Bebida alco.', s('bebidaAlco'))
+            + pfCampoSe('Entorpecentes', s('entorpecentes'))
+            + pfCampoSe('Altura (m)', s('altura'))
+            + pfCampoSe('Peso (kg)', s('peso'))
+            + pfCampoSe('Fator RH', s('fatorRh'))
+            + '</div>'
+            + '<button type="button" class="pf-btn" style="margin-top:10px" onclick="pfAbrirEditarUniformeSaude()"><i class="fa-solid fa-pen" style="margin-right:5px"></i> Editar dados de uniforme e saúde</button>'
+            + '</div>';
     }
 
     /* ---------- CERTIFICADOS ---------- */
