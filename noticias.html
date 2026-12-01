@@ -75,13 +75,16 @@
         }
         .landing-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .landing-brand-logo {
-            width: 46px;
-            height: 46px;
+            width: 34px;
+            height: 34px;
+            box-sizing: border-box;
             object-fit: contain;
             border-radius: 50%;
             background: #fff;
             padding: 3px;
             border: 2px solid var(--gold, #d4af37);
+            flex-shrink: 0;
+            align-self: center;
         }
         .landing-brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
         .landing-brand-text strong { font-size: 17px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -376,7 +379,7 @@
             navigator.serviceWorker.register('./service-worker.js').catch(() => {});
         }
     </script>
-<link rel="stylesheet" href="tema-game.css?v=31">
+<link rel="stylesheet" href="tema-game.css?v=32">
 </head>
 <body>
 

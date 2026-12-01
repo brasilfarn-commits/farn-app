@@ -105,11 +105,11 @@
             justify-content: space-between;
             gap: 16px;
         }
-        .landing-brand { display: flex; align-items: stretch; gap: 12px; min-width: 0; }
+        .landing-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .landing-brand-logo {
-            height: 100%;
-            width: auto;
-            aspect-ratio: 1 / 1;
+            height: 34px;
+            width: 34px;
+            box-sizing: border-box;
             object-fit: contain;
             border-radius: 50%;
             background: #fff;
@@ -849,7 +849,7 @@
             navigator.serviceWorker.register('./service-worker.js').catch(() => {});
         }
     </script>
-    <link rel="stylesheet" href="tema-game.css?v=31">
+    <link rel="stylesheet" href="tema-game.css?v=32">
 </head>
 <body>
 
