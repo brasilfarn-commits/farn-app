@@ -849,7 +849,7 @@
             navigator.serviceWorker.register('./service-worker.js').catch(() => {});
         }
     </script>
-    <link rel="stylesheet" href="tema-game.css?v=73">
+    <link rel="stylesheet" href="tema-game.css?v=74">
 </head>
 <body>
 
@@ -3359,7 +3359,8 @@
                                 </div>
                                 <div class="form-group" style="margin-top:10px"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Data de validade (texto ou data)</label>
                                     <input id="cc-cert-validade" class="config-input" style="width:100%" placeholder="Ex.: 31/12/2027 ou 2 anos"></div>
-                                <button type="button" class="btn-outline btn-sm" style="margin-top:6px" onclick="alert('VALOR ATUAL: [' + (document.getElementById('cc-cert-validade')||{}).value + ']')">Testar leitura do campo</button></div>
+                                <button type="button" class="btn-outline btn-sm" style="margin-top:6px" onclick="alert('VALOR ATUAL: [' + (document.getElementById('cc-cert-validade')||{}).value + ']')">Testar leitura do campo</button>
+                                <div id="debug-validade" style="margin-top:6px;font-size:11px;color:#dc2626;font-weight:700"></div></div>
                                 <div class="form-group" style="margin-top:10px"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Frente (A4)</label>
                                     <input id="cc-cert-frente" type="file" accept="image/jpeg,image/png,image/webp" class="config-input" style="font-size:11px">
                                     <img id="cc-cert-frente-img" style="display:none;width:80px;height:112px;object-fit:contain;margin-top:6px;border:1px solid #cbd5e1;border-radius:6px"></div>

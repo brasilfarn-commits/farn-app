@@ -3801,7 +3801,8 @@ async function ccSalvarCertificado() {
     var id = (document.getElementById('cc-cert-id') || {}).value || '';
     var elNome = document.getElementById('cc-cert-nome');
     var elVal = document.getElementById('cc-cert-validade');
-    console.log('DEBUG inicio salvar: nome=[' + (elNome ? elNome.value : 'NULL') + '] validade=[' + (elVal ? elVal.value : 'NULL') + ']');
+    var dbg = document.getElementById('debug-validade');
+    if (dbg) dbg.textContent = 'DEBUG salvar: nome=[' + (elNome ? elNome.value : 'NULL') + '] validade=[' + (elVal ? elVal.value : 'NULL') + ']';
     var dados = {
         nome: nome,
         declaracao: ((document.getElementById('cc-cert-declaracao') || {}).value || '').trim(),
