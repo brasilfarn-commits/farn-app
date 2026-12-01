@@ -89,8 +89,11 @@
         .pf-cert-papel { position:relative; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;
             display:flex; justify-content:center; margin-bottom:14px; }
         .pf-cert-papel img { display:block; max-width:100%; width:100%; border:1px solid #dbeafe; border-radius:6px; }
-        .pf-cert-papel img.pf-cert-qr { position:absolute; right:calc(8.7% - 12px); bottom:calc(21.7% - 76px); width:8%; min-width:34px; max-width:64px;
+        .pf-cert-papel img.pf-cert-qr { position:absolute; right:calc(8.7% - 12px); bottom:calc(21.7% - 38px); width:8%; min-width:34px; max-width:64px;
             height:auto; border:1px solid #1c1917; border-radius:2px; background:#fff; padding:2px; box-sizing:border-box; }
+        .pf-cert-mat { position:absolute; right:1.5%; top:45%; transform:translate(50%,-50%) rotate(90deg);
+            transform-origin:center; font-size:9px; font-weight:800; letter-spacing:1px; color:#1c1917;
+            white-space:nowrap; background:transparent; border:0; }
         .pf-cert-texto { position:absolute; top:50%; left:50%; transform:translate(-50%, calc(-50% - 38px));
             width:calc(72% + 76px); max-height:max(0px, calc(82% - 152px)); overflow:hidden; box-sizing:border-box;
             text-align:center;
@@ -111,7 +114,7 @@
         }
         @media (max-width:520px) { .pf-topbar h1 { font-size:14px; } .pf-topo-usuario { margin-left:0; width:100%; justify-content:flex-start; text-align:left; } }
     </style>
-    <link rel="stylesheet" href="tema-game.css?v=51">
+    <link rel="stylesheet" href="tema-game.css?v=52">
 </head>
 <body>
     <div class="pf-login-wrap" id="pf-tela-login">
@@ -208,6 +211,6 @@
     <script src="formado-acesso.js?v=3"></script>
     <script src="noticias-feed.js?v=7"></script>
     <script src="foto3x4-visualizar.js?v=1"></script>
-    <script src="portal-formado.js?v=18"></script>
+    <script src="portal-formado.js?v=19"></script>
 </body>
 </html>

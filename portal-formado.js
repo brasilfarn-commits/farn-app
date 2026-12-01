@@ -305,6 +305,7 @@
             moldura.innerHTML = papel
                 ? '<img src="' + pfEsc(papel) + '" alt="Papel do certificado">'
                   + (qrUrl ? '<img src="' + pfEsc(qrUrl) + '" alt="QR Code" class="pf-cert-qr">' : '')
+                  + (mat && mat !== '---' ? '<div class="pf-cert-mat">' + pfEsc(mat) + '</div>' : '')
                 : '<div class="pf-aviso">Este certificado ainda não possui papel anexado.</div>';
         }
         var inst = r.instituicao || {};
