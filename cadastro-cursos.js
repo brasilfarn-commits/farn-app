@@ -3759,6 +3759,7 @@ function ccAbrirFormCert(id) {
     set('cc-cert-declaracao', c ? c.declaracao : '');
     set('cc-cert-instituicao', c ? c.instituicao : '');
     set('cc-cert-validade', c ? c.validade : '');
+    console.log('DEBUG abrir cert: validade no doc=', c ? c.validade : 'SEM_DOC');
     var at = document.getElementById('cc-cert-ativo'); if (at) at.checked = c ? c.ativo !== false : true;
     ccCertSetImagens(c);
     /* Novo certificado: vincula o campo instituicao com a instituicao
@@ -3811,14 +3812,17 @@ async function ccSalvarCertificado() {
         instituicao: ((document.getElementById('cc-cert-instituicao') || {}).value || '').trim(),
         validade: ((document.getElementById('cc-cert-validade') || {}).value || '').trim(),
         ativo: !!(document.getElementById('cc-cert-ativo') || {}).checked,
-        frente: await ccCertLerImagem('cc-cert-frente'),
-        verso: await ccCertLerImagem('cc-cert-verso'),
         atualizadoEm: new Date().toISOString()
     };
     try {
         var refSalvo = null;
         if (id) { await ccRef('certificados', id).update(dados); refSalvo = ccRef('certificados', id); }
         else { dados.criadoEm = new Date().toISOString(); refSalvo = await ccRef('certificados').add(dados); }
+        // Salva imagens separadamente para nao perder a validade se a imagem falhar
+        var frente = await ccCertLerImagem('cc-cert-frente');
+        var verso = await ccCertLerImagem('cc-cert-verso');
+        if (frente) await refSalvo.update({ frente: frente });
+        if (verso) await refSalvo.update({ verso: verso });
         var verif = await refSalvo.get();
         var verifData = verif && verif.exists ? verif.data() : null;
         var msg = 'SALVO OK. validade=[' + (dados.validade || '') + '] | LIDO DO BANCO=[' + (verifData ? (verifData.validade || 'VAZIO') : 'DOC_NAO_ENCONTRADO') + ']';
