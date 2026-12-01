@@ -296,10 +296,15 @@
         var titulo = document.getElementById('pf-cert-titulo');
         if (titulo) titulo.textContent = r.curso || r.nome || 'Certificado';
         var papel = r.papel || r.frente || '';
+        var mat = pfMatricula();
+        var qrUrl = mat && mat !== '---'
+            ? 'https://api.qrserver.com/v1/create-qr-code/?data=' + encodeURIComponent(mat) + '&size=160x160&margin=2'
+            : '';
         var moldura = document.getElementById('pf-cert-papel');
         if (moldura) {
             moldura.innerHTML = papel
                 ? '<img src="' + pfEsc(papel) + '" alt="Papel do certificado">'
+                  + (qrUrl ? '<img src="' + pfEsc(qrUrl) + '" alt="QR Code" class="pf-cert-qr">' : '')
                 : '<div class="pf-aviso">Este certificado ainda não possui papel anexado.</div>';
         }
         var inst = r.instituicao || {};
