@@ -308,6 +308,14 @@
                   + (mat && mat !== '---' ? '<div class="pf-cert-mat">' + pfEsc(mat) + '</div>' : '')
                 : '<div class="pf-aviso">Este certificado ainda não possui papel anexado.</div>';
         }
+        var verso = document.getElementById('pf-cert-verso');
+        if (verso) {
+            var papelVerso = r.papelVerso || r.verso || r.papel_verso || '';
+            verso.innerHTML = papelVerso
+                ? '<div class="pf-cert-verso-titulo">VERSO (A4)</div>'
+                  + '<img src="' + pfEsc(papelVerso) + '" alt="Papel verso do certificado">'
+                : '';
+        }
         var inst = r.instituicao || {};
         var texto = pfPersonalizar(r.declaracao || '');
         var rodape = [inst.nomeFantasia || inst.razaoSocial, inst.cnpj ? ('CNPJ: ' + inst.cnpj) : '']
