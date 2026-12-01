@@ -107,7 +107,7 @@
         }
         .landing-brand { display: flex; align-items: stretch; gap: 12px; min-width: 0; }
         .landing-brand-logo {
-            height: 50%;
+            height: 100%;
             width: auto;
             aspect-ratio: 1 / 1;
             object-fit: contain;
@@ -116,7 +116,8 @@
             padding: 3px;
             border: 2px solid rgba(37,99,235,.45);
             flex-shrink: 0;
-            align-self: center;
+            transform: scale(0.5);
+            transform-origin: center;
         }
         .landing-brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
         .landing-brand-text strong { font-size: 17px; font-weight: 800; letter-spacing: .5px; color: #0f172a; }
