@@ -832,6 +832,9 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     gap:46px;
     align-items:center;
 }
+.landing-hero-text {
+    margin-top:-113px;
+}
 .landing-hero-text h1 {
     font-size:clamp(18px,2.4vw,30px);
     line-height:1.16;
