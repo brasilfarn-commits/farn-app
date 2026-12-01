@@ -309,7 +309,7 @@
         var alvo = document.getElementById('pf-cert-texto');
         if (alvo) {
             alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
-            var tam = 11;
+            var tam = 9;
             alvo.style.fontSize = tam + 'px';
             for (var k = 0; k < 12 && alvo.scrollHeight > alvo.clientHeight; k++) {
                 var ratio = alvo.clientHeight / alvo.scrollHeight;
