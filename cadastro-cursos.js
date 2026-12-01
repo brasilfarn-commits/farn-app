@@ -2490,6 +2490,7 @@ async function ccIndEnviarCopia(id) {
 function ccIndPopularFormSelects() { /* formulario proprio ja vem preenchido */ }
 function ccIndFormProjetoChange() { ccFormProjetoChange('ccif'); }
 async function ccIndAbrirForm(id) {
+    alert('ccIndAbrirForm chamado id=' + id);
     var painel = document.getElementById('cc-ind-form-painel');
     var lista = document.getElementById('cc-ind-lista-wrap');
     if (!painel) return;
