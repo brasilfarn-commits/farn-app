@@ -8821,10 +8821,14 @@ function apontamentoRender() {
 }
 
 function apontamentoFiltrar() {
-    const turmaFiltro = document.getElementById('apt-selecao-turma').value;
-    const dataInicio = document.getElementById('apt-filtro-data-inicio').value;
-    const dataFim = document.getElementById('apt-filtro-data-fim').value;
-    const matriculaBusca = document.getElementById('apt-filtro-matricula').value.trim().toLowerCase();
+    const elTurma = document.getElementById('apt-selecao-turma');
+    const elInicio = document.getElementById('apt-filtro-data-inicio');
+    const elFim = document.getElementById('apt-filtro-data-fim');
+    const elMat = document.getElementById('apt-filtro-matricula');
+    const turmaFiltro = elTurma ? elTurma.value : '';
+    const dataInicio = elInicio ? elInicio.value : '';
+    const dataFim = elFim ? elFim.value : '';
+    const matriculaBusca = elMat ? elMat.value.trim().toLowerCase() : '';
     let registros = aptHistoricoCache;
     if (turmaFiltro) {
         registros = registros.filter(r => r.turma === turmaFiltro);
