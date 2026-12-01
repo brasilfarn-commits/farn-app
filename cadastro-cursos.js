@@ -3816,8 +3816,14 @@ async function ccSalvarCertificado() {
     try {
         if (id) await ccRef('certificados', id).update(dados);
         else { dados.criadoEm = new Date().toISOString(); await ccRef('certificados').add(dados); }
+        var dbg2 = document.getElementById('debug-validade');
+        if (dbg2) dbg2.textContent = 'SALVO OK. validade=[' + (dados.validade || '') + ']';
         ccFecharFormCert(); ccInitCertificados();
-    } catch (e) { alert('Erro ao salvar certificado: ' + e.message); }
+    } catch (e) {
+        var dbg3 = document.getElementById('debug-validade');
+        if (dbg3) dbg3.textContent = 'ERRO AO SALVAR: ' + e.message;
+        alert('Erro ao salvar certificado: ' + e.message);
+    }
 }
 async function ccExcluirCertificado(id) {
     if (!confirm('Excluir este certificado?')) return;
