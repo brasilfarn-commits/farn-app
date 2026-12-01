@@ -1000,12 +1000,9 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     display:block;
     font-size:clamp(26px,3vw,38px);
     font-weight:700;
-    background:linear-gradient(135deg,#9a7bff,#7c5cff);
-    -webkit-background-clip:text;
-    background-clip:text;
-    color:transparent;
+    color:#fff;
 }
-.landing-stat span { font-size:12.5px; color:rgba(255,255,255,.78); letter-spacing:.04em; }
+.landing-stat span { font-size:12.5px; color:#fff; letter-spacing:.04em; }
 
 .landing-section-head { max-width:740px; margin:0 auto 36px; text-align:center; }
 .landing-section-head .landing-eyebrow::before { display:none; }
