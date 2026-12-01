@@ -12,15 +12,15 @@
     var PF_CSS_IMPRESSAO = ''
         + '@page { size:A4 landscape; margin:0; }'
         + 'html,body { margin:0; padding:0; width:297mm; background:#fff; }'
-        + '.pf-print-page { position:relative; display:block; width:297mm; height:210mm; background:#fff; overflow:hidden; page-break-inside:avoid; }'
+        + '.pf-print-page { position:relative; display:block; width:297mm; height:209mm; background:#fff; overflow:hidden; font-size:0; line-height:0; page-break-inside:avoid; }'
         + '.pf-print-page:not(:last-child) { page-break-after:always; }'
-        + '.pf-print-page .pf-cert-papel { position:relative; width:297mm; height:210mm; display:block; padding:0; margin:0; border:0; background:#fff; }'
-        + '.pf-print-page .pf-cert-papel > img:not(.pf-cert-qr) { display:block; width:297mm; height:210mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
+        + '.pf-print-page .pf-cert-papel { position:relative; width:297mm; height:209mm; display:block; padding:0; margin:0; border:0; background:#fff; }'
+        + '.pf-print-page .pf-cert-papel > img:not(.pf-cert-qr) { display:block; width:297mm; height:209mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
         + '.pf-print-page .pf-cert-papel > img.pf-cert-qr { position:absolute; right:calc(8.7% - 12px); bottom:calc(21.7% - 38px); width:8%; min-width:34px; max-width:64px; height:auto; border:1px solid #1c1917; border-radius:2px; background:#fff; padding:2px; box-sizing:border-box; }'
         + '.pf-print-page .pf-cert-mat { position:absolute; right:calc(1.5% + 20px); top:45%; transform:translate(50%,-50%) rotate(90deg); transform-origin:center; font-size:9px; font-weight:800; letter-spacing:1px; color:#1c1917; white-space:nowrap; }'
         + '.pf-print-page .pf-cert-texto { position:absolute; top:50%; left:50%; transform:translate(-50%, calc(-50% - 38px)); width:calc(72% + 76px); max-height:calc(82% - 152px); overflow:hidden; box-sizing:border-box; text-align:center; white-space:pre-wrap; font-size:10px; color:#0f172a; line-height:1.3; padding:10px; }'
-        + '.pf-print-page .pf-cert-verso-papel { position:relative; width:297mm; height:210mm; margin:0; overflow:hidden; background:#fff; }'
-        + '.pf-print-page .pf-cert-verso-papel > img.pf-cert-verso-img { display:block; width:297mm; height:210mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
+        + '.pf-print-page .pf-cert-verso-papel { position:relative; width:297mm; height:209mm; margin:0; overflow:hidden; background:#fff; }'
+        + '.pf-print-page .pf-cert-verso-papel > img.pf-cert-verso-img { display:block; width:297mm; height:209mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
         + '.pf-print-page .pf-cert-verso-papel > img.pf-cert-qr { position:absolute; right:calc(8.7% + 8px); bottom:calc(21.7% - 38px); width:8%; min-width:34px; max-width:64px; height:auto; border:1px solid #1c1917; border-radius:2px; background:#fff; padding:2px; box-sizing:border-box; }';
 
     var firebaseConfig = {
@@ -304,6 +304,18 @@
         });
     }
 
+    function pfAjustarFonteDeclaracao(alvo, base) {
+        if (!alvo) return;
+        var tam = base || 10;
+        alvo.style.fontSize = tam + 'px';
+        if (!alvo.clientHeight) return;
+        for (var k = 0; k < 14 && alvo.scrollHeight > alvo.clientHeight; k++) {
+            var ratio = alvo.clientHeight / alvo.scrollHeight;
+            tam = Math.max(7, tam * ratio - 0.2);
+            alvo.style.fontSize = tam.toFixed(1) + 'px';
+        }
+    }
+
     function pfResetarPreviewCertificado() {
         var modal = document.querySelector('.pf-cert-modal');
         if (modal) modal.classList.remove('pf-modo-impressao');
@@ -322,6 +334,8 @@
             ? '<i class="fa-solid fa-rotate-left" style="margin-right:6px"></i> Voltar'
             : '<i class="fa-solid fa-print" style="margin-right:6px"></i> Visualizar Impressão';
         modal.scrollTop = 0;
+        var alvo = document.getElementById('pf-cert-texto');
+        if (alvo) pfAjustarFonteDeclaracao(alvo, ativo ? 14 : 10);
     }
 
     function pfImprimirCertificado() {
@@ -354,7 +368,10 @@
         }
 
         frame.onload = function () {
-            var imgs = frame.contentDocument ? frame.contentDocument.images : [];
+            var doc = frame.contentDocument;
+            var txt = doc ? doc.querySelector('.pf-cert-texto') : null;
+            if (txt) pfAjustarFonteDeclaracao(txt, 10);
+            var imgs = doc ? doc.images : [];
             var total = imgs.length;
             if (!total) { imprimir(); return; }
             var pronto = 0;
@@ -416,18 +433,10 @@
         var rodape = [inst.nomeFantasia || inst.razaoSocial, inst.cnpj ? ('CNPJ: ' + inst.cnpj) : '']
             .filter(Boolean).join(' | ');
         var alvo = document.getElementById('pf-cert-texto');
-        if (alvo) {
-            alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
-            var tam = 10;
-            alvo.style.fontSize = tam + 'px';
-            for (var k = 0; k < 12 && alvo.scrollHeight > alvo.clientHeight; k++) {
-                var ratio = alvo.clientHeight / alvo.scrollHeight;
-                tam = Math.max(3, tam * ratio - 0.3);
-                alvo.style.fontSize = tam.toFixed(1) + 'px';
-            }
-        }
+        if (alvo) alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
         var ov = document.getElementById('pf-cert-overlay');
         if (ov) { ov.style.display = 'flex'; ov.querySelector('.pf-cert-modal').scrollTop = 0; }
+        if (alvo) pfAjustarFonteDeclaracao(alvo, 10);
     }
 
     function pfFecharCertificado(ev) {
