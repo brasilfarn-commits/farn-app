@@ -85,14 +85,30 @@
         .pf-cert-modal h2 { font-size:17px; color:#1e3a8a; margin-bottom:14px; padding-right:36px; }
         .pf-cert-fechar { position:absolute; top:12px; right:12px; width:32px; height:32px; border-radius:50%;
             border:1px solid #e2e8f0; background:#f8fafc; color:#475569; cursor:pointer; font-size:16px; }
+        .pf-cert-folha { position:relative; }
         .pf-cert-papel { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;
             display:flex; justify-content:center; margin-bottom:14px; }
-        .pf-cert-papel img { max-width:100%; width:100%; border:1px solid #dbeafe; border-radius:6px; }
-        .pf-cert-texto { white-space:pre-wrap; font-size:13px; color:#334155; line-height:1.8;
-            background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px; }
+        .pf-cert-papel img { display:block; max-width:100%; width:100%; border:1px solid #dbeafe; border-radius:6px; }
+        .pf-cert-texto { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+            width:72%; max-height:70%; overflow:auto; text-align:center;
+            white-space:pre-wrap; font-size:13px; color:#1e293b; line-height:1.7;
+            background:rgba(255,255,255,.9); border:1px solid #cbd5e1; border-radius:10px; padding:14px; }
+        .pf-cert-imprimir { display:block; margin:0 auto; padding:10px 22px; border:0; border-radius:10px;
+            background:#1e40af; color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+        .pf-cert-imprimir:hover { background:#1e3a8a; }
+        @media print {
+            body * { visibility:hidden !important; }
+            #pf-cert-overlay, #pf-cert-overlay * { visibility:visible !important; }
+            #pf-cert-overlay { position:static !important; display:block !important; padding:0 !important; background:#fff !important; }
+            .pf-cert-modal { box-shadow:none !important; max-height:none !important; overflow:visible !important;
+                padding:0 !important; border-radius:0 !important; width:100% !important; }
+            .pf-cert-fechar, .pf-cert-modal h2, .pf-cert-imprimir { display:none !important; }
+            .pf-cert-papel { border:0 !important; padding:0 !important; margin:0 !important; background:#fff !important; }
+            .pf-cert-papel img { border:0 !important; border-radius:0 !important; }
+        }
         @media (max-width:520px) { .pf-topbar h1 { font-size:14px; } .pf-topo-usuario { margin-left:0; width:100%; justify-content:flex-start; text-align:left; } }
     </style>
-    <link rel="stylesheet" href="tema-game.css?v=37">
+    <link rel="stylesheet" href="tema-game.css?v=38">
 </head>
 <body>
     <div class="pf-login-wrap" id="pf-tela-login">
@@ -176,8 +192,11 @@
         <div class="pf-cert-modal" onclick="event.stopPropagation()">
             <button type="button" class="pf-cert-fechar" onclick="pfFecharCertificado()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
             <h2 id="pf-cert-titulo">Certificado</h2>
-            <div class="pf-cert-papel" id="pf-cert-papel"></div>
-            <div class="pf-cert-texto" id="pf-cert-texto"></div>
+            <div class="pf-cert-folha" id="pf-cert-folha">
+                <div class="pf-cert-papel" id="pf-cert-papel"></div>
+                <div class="pf-cert-texto" id="pf-cert-texto"></div>
+            </div>
+            <button type="button" class="pf-cert-imprimir" onclick="window.print()"><i class="fa-solid fa-print" style="margin-right:7px"></i> Imprimir</button>
         </div>
     </div>
 
