@@ -795,6 +795,7 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     max-width:none;
     max-height:none;
     object-fit:contain;
+    mix-blend-mode:multiply;
 }
 .landing-hero {
     position:relative;
