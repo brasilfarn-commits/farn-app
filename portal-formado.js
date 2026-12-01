@@ -394,6 +394,13 @@
         if (alvo) pfAjustarFonteDeclaracao(alvo, ativo ? 14 : 10);
     }
 
+    function pfPrintLimpar(folha) {
+        var clone = folha.cloneNode(true);
+        var txt = clone.querySelector('.pf-cert-texto');
+        if (txt) { txt.style.fontSize = ''; txt.style.removeProperty('font-size'); }
+        return clone.innerHTML;
+    }
+
     function pfImprimirCertificado() {
         var folha = document.getElementById('pf-cert-folha');
         var papelVerso = document.querySelector('.pf-cert-verso-papel');
@@ -401,7 +408,7 @@
 
         var html = '<!doctype html><html><head><meta charset="utf-8"><title>Certificado</title>'
             + '<style>' + PF_CSS_IMPRESSAO + '</style></head><body>'
-            + (folha ? '<div class="pf-print-page">' + folha.innerHTML + '</div>' : '')
+            + (folha ? '<div class="pf-print-page">' + pfPrintLimpar(folha) + '</div>' : '')
             + (papelVerso ? '<div class="pf-print-page">' + papelVerso.outerHTML + '</div>' : '')
             + '</body></html>';
 
