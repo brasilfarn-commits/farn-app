@@ -3799,6 +3799,8 @@ async function ccSalvarCertificado() {
     var nome = ((document.getElementById('cc-cert-nome') || {}).value || '').trim();
     if (!nome) { alert('Informe o nome do certificado.'); return; }
     var id = (document.getElementById('cc-cert-id') || {}).value || '';
+    var validadeLida = ((document.getElementById('cc-cert-validade') || {}).value || '').trim();
+    alert('DEBUG validade lida: [' + validadeLida + ']');
     var dados = {
         nome: nome,
         declaracao: ((document.getElementById('cc-cert-declaracao') || {}).value || '').trim(),
