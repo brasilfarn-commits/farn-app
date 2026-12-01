@@ -137,41 +137,37 @@
             width:8%; min-width:34px; max-width:64px; height:auto; border:1px solid #1c1917; border-radius:2px;
             background:#fff; padding:2px; box-sizing:border-box; }
         @page { size: A4 landscape; margin: 0; }
-        @page verso { size: A4 portrait; margin: 0; }
-        @page verso-paisagem { size: A4 landscape; margin: 0; }
         @media print {
-            html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
-            body * { visibility:hidden !important; }
-            #pf-cert-overlay, #pf-cert-overlay * { visibility:visible !important; }
-            #pf-cert-overlay { position:static !important; display:block !important; width:auto !important;
+            html, body { width:297mm !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+            body > *:not(#pf-cert-overlay) { display:none !important; }
+            #pf-cert-overlay { position:static !important; display:block !important; width:297mm !important;
                 max-height:none !important; padding:0 !important; margin:0 !important; background:#fff !important; }
             .pf-cert-modal { box-shadow:none !important; max-height:none !important; overflow:visible !important;
-                padding:0 !important; margin:0 !important; border-radius:0 !important; width:auto !important; height:auto !important;
+                padding:0 !important; margin:0 !important; border-radius:0 !important; width:297mm !important; height:auto !important;
                 background:#fff !important; }
             .pf-cert-fechar, .pf-cert-modal h2, .pf-cert-preview-btn, .pf-cert-imprimir, .pf-cert-page-label { display:none !important; }
-            .pf-cert-folha { position:relative !important; width:297mm !important; height:210mm !important;
+            .pf-cert-folha { position:relative !important; display:block !important; width:297mm !important; height:210mm !important;
                 aspect-ratio:auto !important; margin:0 !important; background:#fff !important; border:0 !important;
-                box-shadow:none !important; break-after:page; page-break-after:always; }
+                box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; }
             .pf-cert-papel { position:relative !important; width:297mm !important; height:210mm !important;
                 border:0 !important; padding:0 !important; margin:0 !important; background:#fff !important; display:block !important; }
             .pf-cert-papel > img:not(.pf-cert-qr) { width:297mm !important; height:210mm !important; max-width:none !important;
                 max-height:none !important; object-fit:fill !important; border:0 !important; border-radius:0 !important; }
             .pf-cert-papel img.pf-cert-qr { width:8% !important; height:auto !important; }
             .pf-cert-texto, .pf-cert-mat { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-            .pf-cert-verso { margin:0 !important; }
+            .pf-cert-verso { display:block !important; margin:0 !important; }
             .pf-cert-verso-titulo { display:none !important; }
-            .pf-cert-verso-papel { page:verso; width:210mm !important; height:297mm !important; aspect-ratio:auto !important;
-                max-width:none !important; margin:0 !important; background:#fff !important; border:0 !important;
-                box-shadow:none !important; break-before:page; page-break-before:always; }
-            .pf-cert-verso-papel > img.pf-cert-verso-img { width:210mm !important; height:297mm !important;
+            .pf-cert-verso-papel { position:relative !important; display:block !important; width:297mm !important; height:210mm !important;
+                aspect-ratio:auto !important; max-width:none !important; margin:0 !important; background:#fff !important;
+                border:0 !important; box-shadow:none !important; overflow:hidden !important;
+                break-before:page; page-break-before:always; break-inside:avoid; page-break-inside:avoid; }
+            .pf-cert-verso-papel > img.pf-cert-verso-img { width:297mm !important; height:210mm !important;
                 max-width:none !important; max-height:none !important; object-fit:fill !important; border:0 !important; border-radius:0 !important; }
             .pf-cert-verso-papel > img.pf-cert-qr { width:8% !important; height:auto !important; }
-            .pf-cert-verso-papel.pf-verso-paisagem { page:verso-paisagem; width:297mm !important; height:210mm !important; }
-            .pf-cert-verso-papel.pf-verso-paisagem > img.pf-cert-verso-img { width:297mm !important; height:210mm !important; }
         }
         @media (max-width:520px) { .pf-topbar h1 { font-size:14px; } .pf-topo-usuario { margin-left:0; width:100%; justify-content:flex-start; text-align:left; } }
     </style>
-    <link rel="stylesheet" href="tema-game.css?v=61">
+    <link rel="stylesheet" href="tema-game.css?v=62">
 </head>
 <body>
     <div class="pf-login-wrap" id="pf-tela-login">
@@ -272,6 +268,6 @@
     <script src="formado-acesso.js?v=3"></script>
     <script src="noticias-feed.js?v=7"></script>
     <script src="foto3x4-visualizar.js?v=1"></script>
-    <script src="portal-formado.js?v=28"></script>
+    <script src="portal-formado.js?v=29"></script>
 </body>
 </html>
