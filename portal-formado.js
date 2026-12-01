@@ -309,11 +309,12 @@
         var alvo = document.getElementById('pf-cert-texto');
         if (alvo) {
             alvo.textContent = (texto || 'Sem declaração cadastrada.') + (rodape ? '\n\n' + rodape : '');
-            var tam = 10;
+            var tam = 11;
             alvo.style.fontSize = tam + 'px';
-            while (alvo.scrollHeight > alvo.clientHeight && tam > 6) {
-                tam -= 0.5;
-                alvo.style.fontSize = tam + 'px';
+            for (var k = 0; k < 12 && alvo.scrollHeight > alvo.clientHeight; k++) {
+                var ratio = alvo.clientHeight / alvo.scrollHeight;
+                tam = Math.max(3, tam * ratio - 0.3);
+                alvo.style.fontSize = tam.toFixed(1) + 'px';
             }
         }
         var ov = document.getElementById('pf-cert-overlay');
