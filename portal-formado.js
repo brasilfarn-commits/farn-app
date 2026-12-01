@@ -9,6 +9,20 @@
 (function (global) {
     'use strict';
 
+    var PF_CSS_IMPRESSAO = ''
+        + '@page { size:A4 landscape; margin:0; }'
+        + 'html,body { margin:0; padding:0; width:297mm; background:#fff; }'
+        + '.pf-print-page { position:relative; display:block; width:297mm; height:210mm; background:#fff; overflow:hidden; page-break-inside:avoid; }'
+        + '.pf-print-page:not(:last-child) { page-break-after:always; }'
+        + '.pf-print-page .pf-cert-papel { position:relative; width:297mm; height:210mm; display:block; padding:0; margin:0; border:0; background:#fff; }'
+        + '.pf-print-page .pf-cert-papel > img:not(.pf-cert-qr) { display:block; width:297mm; height:210mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
+        + '.pf-print-page .pf-cert-papel > img.pf-cert-qr { position:absolute; right:calc(8.7% - 12px); bottom:calc(21.7% - 38px); width:8%; min-width:34px; max-width:64px; height:auto; border:1px solid #1c1917; border-radius:2px; background:#fff; padding:2px; box-sizing:border-box; }'
+        + '.pf-print-page .pf-cert-mat { position:absolute; right:calc(1.5% + 20px); top:45%; transform:translate(50%,-50%) rotate(90deg); transform-origin:center; font-size:9px; font-weight:800; letter-spacing:1px; color:#1c1917; white-space:nowrap; }'
+        + '.pf-print-page .pf-cert-texto { position:absolute; top:50%; left:50%; transform:translate(-50%, calc(-50% - 38px)); width:calc(72% + 76px); max-height:calc(82% - 152px); overflow:hidden; box-sizing:border-box; text-align:center; white-space:pre-wrap; font-size:10px; color:#0f172a; line-height:1.3; padding:10px; }'
+        + '.pf-print-page .pf-cert-verso-papel { position:relative; width:297mm; height:210mm; margin:0; overflow:hidden; background:#fff; }'
+        + '.pf-print-page .pf-cert-verso-papel > img.pf-cert-verso-img { display:block; width:297mm; height:210mm; max-width:none; max-height:none; object-fit:fill; border:0; border-radius:0; }'
+        + '.pf-print-page .pf-cert-verso-papel > img.pf-cert-qr { position:absolute; right:calc(8.7% + 8px); bottom:calc(21.7% - 38px); width:8%; min-width:34px; max-width:64px; height:auto; border:1px solid #1c1917; border-radius:2px; background:#fff; padding:2px; box-sizing:border-box; }';
+
     var firebaseConfig = {
         apiKey: "AIzaSyCjKeFfSkQp9wPxsEytxr9Vrl9g_HmdfF0",
         authDomain: "farn-app.firebaseapp.com",
@@ -311,8 +325,44 @@
     }
 
     function pfImprimirCertificado() {
-        document.body.classList.add('pf-imprimindo');
-        try { window.print(); } catch (e) { console.error(e); document.body.classList.remove('pf-imprimindo'); }
+        var folha = document.getElementById('pf-cert-folha');
+        var papelVerso = document.querySelector('.pf-cert-verso-papel');
+        if (!folha && !papelVerso) return;
+
+        var html = '<!doctype html><html><head><meta charset="utf-8"><title>Certificado</title>'
+            + '<style>' + PF_CSS_IMPRESSAO + '</style></head><body>'
+            + (folha ? '<div class="pf-print-page">' + folha.innerHTML + '</div>' : '')
+            + (papelVerso ? '<div class="pf-print-page">' + papelVerso.outerHTML + '</div>' : '')
+            + '</body></html>';
+
+        var frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.position = 'fixed';
+        frame.style.right = '0';
+        frame.style.bottom = '0';
+        frame.style.width = '0';
+        frame.style.height = '0';
+        frame.style.border = '0';
+        document.body.appendChild(frame);
+
+        var impresso = false;
+        function imprimir() {
+            if (impresso) return;
+            impresso = true;
+            try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { console.error(e); }
+            setTimeout(function () { if (frame.parentNode) frame.parentNode.removeChild(frame); }, 5000);
+        }
+
+        frame.onload = function () {
+            var imgs = frame.contentDocument ? frame.contentDocument.images : [];
+            var total = imgs.length;
+            if (!total) { imprimir(); return; }
+            var pronto = 0;
+            function done() { pronto++; if (pronto >= total) imprimir(); }
+            for (var i = 0; i < imgs.length; i++) { imgs[i].onload = done; imgs[i].onerror = done; }
+            setTimeout(imprimir, 2500);
+        };
+        frame.srcdoc = html;
     }
 
     window.addEventListener('beforeprint', function () {
