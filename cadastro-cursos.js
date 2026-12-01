@@ -3816,10 +3816,13 @@ async function ccSalvarCertificado() {
         atualizadoEm: new Date().toISOString()
     };
     try {
-        if (id) await ccRef('certificados', id).update(dados);
-        else { dados.criadoEm = new Date().toISOString(); await ccRef('certificados').add(dados); }
+        var refSalvo = null;
+        if (id) { await ccRef('certificados', id).update(dados); refSalvo = ccRef('certificados', id); }
+        else { dados.criadoEm = new Date().toISOString(); refSalvo = await ccRef('certificados').add(dados); }
+        var verif = await refSalvo.get();
+        var verifData = verif && verif.exists ? verif.data() : null;
         var dbg2 = document.getElementById('debug-validade');
-        if (dbg2) dbg2.textContent = 'SALVO OK. validade=[' + (dados.validade || '') + ']';
+        if (dbg2) dbg2.textContent = 'SALVO OK. validade=[' + (dados.validade || '') + '] | LIDO DO BANCO=[' + (verifData ? (verifData.validade || 'VAZIO') : 'DOC_NAO_ENCONTRADO') + ']';
         ccFecharFormCert(); ccInitCertificados();
     } catch (e) {
         var dbg3 = document.getElementById('debug-validade');
