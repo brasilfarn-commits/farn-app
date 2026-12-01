@@ -90,7 +90,8 @@
             display:flex; justify-content:center; margin-bottom:14px; }
         .pf-cert-papel img { display:block; max-width:100%; width:100%; border:1px solid #dbeafe; border-radius:6px; }
         .pf-cert-texto { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-            width:72%; max-height:70%; overflow:auto; text-align:center;
+            width:calc(72% + 76px); max-height:max(0px, calc(70% - 152px)); overflow:auto;
+            text-align:justify; text-align-last:justify;
             white-space:pre-wrap; font-size:13px; color:#1e293b; line-height:1.7;
             background:rgba(255,255,255,.9); border:1px solid #cbd5e1; border-radius:10px; padding:14px; }
         .pf-cert-imprimir { display:block; margin:0 auto; padding:10px 22px; border:0; border-radius:10px;
@@ -108,7 +109,7 @@
         }
         @media (max-width:520px) { .pf-topbar h1 { font-size:14px; } .pf-topo-usuario { margin-left:0; width:100%; justify-content:flex-start; text-align:left; } }
     </style>
-    <link rel="stylesheet" href="tema-game.css?v=38">
+    <link rel="stylesheet" href="tema-game.css?v=39">
 </head>
 <body>
     <div class="pf-login-wrap" id="pf-tela-login">
