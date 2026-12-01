@@ -3796,6 +3796,8 @@ function ccCertLerImagem(id) {
 }
 function ccFecharFormCert() { var f = document.getElementById('cc-cert-form'); if (f) f.style.display = 'none'; }
 async function ccSalvarCertificado() {
+    var dbg0 = document.getElementById('debug-validade');
+    if (dbg0) dbg0.textContent = 'BOTAO SALVAR CLICADO';
     var nome = ((document.getElementById('cc-cert-nome') || {}).value || '').trim();
     if (!nome) { alert('Informe o nome do certificado.'); return; }
     var id = (document.getElementById('cc-cert-id') || {}).value || '';
