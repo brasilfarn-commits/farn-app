@@ -290,9 +290,30 @@
         });
     }
 
+    function pfResetarPreviewCertificado() {
+        var modal = document.querySelector('.pf-cert-modal');
+        if (modal) modal.classList.remove('pf-modo-impressao');
+        var btn = document.getElementById('pf-cert-preview-btn');
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-print" style="margin-right:6px"></i> Visualizar Impressão';
+    }
+
+    function pfAlternarPreviewImpressao() {
+        var modal = document.querySelector('.pf-cert-modal');
+        if (!modal) return;
+        var ativo = !modal.classList.contains('pf-modo-impressao');
+        if (ativo) modal.classList.add('pf-modo-impressao');
+        else modal.classList.remove('pf-modo-impressao');
+        var btn = document.getElementById('pf-cert-preview-btn');
+        if (btn) btn.innerHTML = ativo
+            ? '<i class="fa-solid fa-rotate-left" style="margin-right:6px"></i> Voltar'
+            : '<i class="fa-solid fa-print" style="margin-right:6px"></i> Visualizar Impressão';
+        modal.scrollTop = 0;
+    }
+
     function pfAbrirCertificado(i) {
         var r = pfCertificados[i];
         if (!r) return;
+        pfResetarPreviewCertificado();
         var titulo = document.getElementById('pf-cert-titulo');
         if (titulo) titulo.textContent = r.curso || r.nome || 'Certificado';
         var papel = r.papel || r.frente || '';
@@ -312,9 +333,18 @@
         var verso = document.getElementById('pf-cert-verso');
         if (verso) {
             var papelVerso = r.papelVerso || r.verso || r.papel_verso || '';
+            var versoOrientacao = String(r.papelVersoOrientacao || ((Number(r.papelVersoLargura) || 0) > (Number(r.papelVersoAltura) || 0) ? 'paisagem' : 'retrato'));
+            if (versoOrientacao !== 'paisagem') versoOrientacao = 'retrato';
+            var versoAspect = versoOrientacao === 'paisagem' ? '297 / 210' : '210 / 297';
+            var versoClasse = versoOrientacao === 'paisagem' ? ' pf-verso-paisagem' : '';
+            var lblVerso = document.getElementById('pf-cert-verso-label');
+            if (lblVerso) {
+                lblVerso.style.display = papelVerso ? '' : 'none';
+                lblVerso.textContent = papelVerso ? 'Página 2 — Verso (A4 ' + versoOrientacao + ')' : '';
+            }
             verso.innerHTML = papelVerso
                 ? '<div class="pf-cert-verso-titulo">VERSO (A4)</div>'
-                  + '<div class="pf-cert-verso-papel">'
+                  + '<div class="pf-cert-verso-papel' + versoClasse + '" style="--pf-aspect:' + versoAspect + '">'
                   + '<img src="' + pfEsc(papelVerso) + '" alt="Papel verso do certificado" class="pf-cert-verso-img">'
                   + qrHtml
                   + '</div>'
@@ -344,6 +374,7 @@
         if (!ov) return;
         if (ev && ev.target !== ov) return;
         ov.style.display = 'none';
+        pfResetarPreviewCertificado();
     }
 
     /* ---------- BLOG ---------- */
@@ -432,6 +463,7 @@
     global.pfLogout = pfLogout;
     global.pfAbrirCertificado = pfAbrirCertificado;
     global.pfFecharCertificado = pfFecharCertificado;
+    global.pfAlternarPreviewImpressao = pfAlternarPreviewImpressao;
 
     window.addEventListener('DOMContentLoaded', async function () {
         if (global.farnManutencao && await global.farnManutencao.proteger(dbFirestore, 'formado', [PF_CHAVE])) return;
