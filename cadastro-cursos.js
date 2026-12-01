@@ -800,6 +800,45 @@ function ccFormCursosParticipaHTML(p) {
         + '<div style="font-size:10px;color:#64748b;margin-top:5px">O curso atual fica sempre marcado. Para incluir esta pessoa em outros cursos, use <b>Enviar indivíduo</b> na lista.</div>'
         + '</div>';
 }
+function ccSimNaoSelect(id, valor) {
+    var v = String(valor == null ? '' : valor).trim().toLowerCase();
+    return '<select id="' + id + '" class="config-input">'
+        + '<option value="">-</option>'
+        + '<option value="Sim"' + (v === 'sim' ? ' selected' : '') + '>Sim</option>'
+        + '<option value="Nao"' + (v === 'nao' || v === 'não' ? ' selected' : '') + '>Nao</option>'
+        + '</select>';
+}
+function ccFormUniformeSaudeHTML(p) {
+    p = p || {};
+    var u = p.uniforme || {};
+    var s = p.saude || {};
+    function inp(chave, rotulo, val, tipo) {
+        tipo = tipo || 'text';
+        return '<div class="form-group"><label>' + ccEsc(rotulo) + '</label>'
+            + '<input type="' + tipo + '" id="ccif-' + chave + '" class="config-input" value="' + ccEsc(val == null ? '' : val) + '"></div>';
+    }
+    return '<div style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">'
+        + '<h4 style="margin:0 0 8px;font-size:13px;color:#1e293b"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Dados de uniforme</h4>'
+        + '<div class="form-row">'
+        + inp('uniformeCamisa', 'Tamanho de camisa', u.camisa || p.uniformeCamisa)
+        + inp('uniformeCalca', 'Tamanho de calca OP', u.calca || p.uniformeCalca)
+        + inp('uniformeGondola', 'Tamanho de gondola OP', u.gondola || p.uniformeGondola)
+        + inp('uniformeBota', 'Tamanho de bota', u.bota || p.uniformeBota)
+        + inp('uniformeDiametroCabeca', 'Diametro da cabeca', u.diametroCabeca || p.uniformeDiametroCabeca)
+        + '</div>'
+        + '<h4 style="margin:12px 0 8px;font-size:13px;color:#1e293b"><i class="fa-solid fa-heart-pulse" style="margin-right:6px;color:#dc2626"></i>Dados de saude</h4>'
+        + '<div class="form-row">'
+        + '<div class="form-group"><label>Hipertensao</label>' + ccSimNaoSelect('ccif-saudeHipertensao', s.hipertensao || p.saudeHipertensao) + '</div>'
+        + '<div class="form-group"><label>Diabete</label>' + ccSimNaoSelect('ccif-saudeDiabete', s.diabete || p.saudeDiabete) + '</div>'
+        + '<div class="form-group"><label>Atipico</label>' + ccSimNaoSelect('ccif-saudeAtipico', s.atipico || p.saudeAtipico) + '</div>'
+        + '<div class="form-group"><label>Fuma</label>' + ccSimNaoSelect('ccif-saudeFuma', s.fuma || p.saudeFuma) + '</div>'
+        + '<div class="form-group"><label>Bebida alco.</label>' + ccSimNaoSelect('ccif-saudeBebidaAlco', s.bebidaAlco || p.saudeBebidaAlco) + '</div>'
+        + '<div class="form-group"><label>Entorpecentes</label>' + ccSimNaoSelect('ccif-saudeEntorpecentes', s.entorpecentes || p.saudeEntorpecentes) + '</div>'
+        + inp('saudeAltura', 'Altura (m)', s.altura || p.saudeAltura, 'text')
+        + inp('saudePeso', 'Peso (kg)', s.peso || p.saudePeso, 'text')
+        + inp('saudeFatorRh', 'Fator RH', s.fatorRh || p.saudeFatorRh)
+        + '</div></div>';
+}
 function ccFormPessoaHTML(prefixo, titulo, c, salvarFn, voltarFn) {
     var p = c || {};
     var projetos = ccProjetos.map(function (x) { return ccEsc(x.nome); });
@@ -828,6 +867,7 @@ function ccFormPessoaHTML(prefixo, titulo, c, salvarFn, voltarFn) {
         + '</select></div>'
         + '</div>'
         + '<div class="form-row">' + campos + '</div>'
+        + (prefixo === 'ccif' ? ccFormUniformeSaudeHTML(p) : '')
         + (prefixo === 'ccif' ? ccFormCursosParticipaHTML(p) : '')
         /* Foto 3x4 + QR Code em pre-inscricao e individuo do curso. */
         + '<div style="margin:8px 0 4px">'
@@ -2478,6 +2518,41 @@ async function ccIndSalvarCandidato() {
     var dados = Object.assign({}, p);
     delete dados._id;
     Object.assign(dados, ccFormPessoaValores('ccif'));
+    /* Dados de uniforme e saude (guia Individuos). */
+    function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+    dados.uniforme = {
+        camisa: val('ccif-uniformeCamisa'),
+        calca: val('ccif-uniformeCalca'),
+        gondola: val('ccif-uniformeGondola'),
+        bota: val('ccif-uniformeBota'),
+        diametroCabeca: val('ccif-uniformeDiametroCabeca')
+    };
+    dados.saude = {
+        hipertensao: val('ccif-saudeHipertensao'),
+        diabete: val('ccif-saudeDiabete'),
+        atipico: val('ccif-saudeAtipico'),
+        fuma: val('ccif-saudeFuma'),
+        bebidaAlco: val('ccif-saudeBebidaAlco'),
+        entorpecentes: val('ccif-saudeEntorpecentes'),
+        altura: val('ccif-saudeAltura'),
+        peso: val('ccif-saudePeso'),
+        fatorRh: val('ccif-saudeFatorRh')
+    };
+    /* Flat fields for convenience */
+    dados.uniformeCamisa = dados.uniforme.camisa;
+    dados.uniformeCalca = dados.uniforme.calca;
+    dados.uniformeGondola = dados.uniforme.gondola;
+    dados.uniformeBota = dados.uniforme.bota;
+    dados.uniformeDiametroCabeca = dados.uniforme.diametroCabeca;
+    dados.saudeHipertensao = dados.saude.hipertensao;
+    dados.saudeDiabete = dados.saude.diabete;
+    dados.saudeAtipico = dados.saude.atipico;
+    dados.saudeFuma = dados.saude.fuma;
+    dados.saudeBebidaAlco = dados.saude.bebidaAlco;
+    dados.saudeEntorpecentes = dados.saude.entorpecentes;
+    dados.saudeAltura = dados.saude.altura;
+    dados.saudePeso = dados.saude.peso;
+    dados.saudeFatorRh = dados.saude.fatorRh;
     if (!dados.projeto || !dados.turma) { alert('Selecione o projeto e a turma deste curso.'); return false; }
     if (!dados.matricula) dados.matricula = ccMatriculaGerar(dados.cpf);
     if (typeof FarnPessoaCampos !== 'undefined') dados.qrCode = FarnPessoaCampos.qrValor(dados);
