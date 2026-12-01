@@ -787,7 +787,7 @@ input:focus, select:focus, textarea:focus, .blog-input:focus, .blog-textarea:foc
     display:flex;
     align-items:center;
     justify-content:center;
-    transform:translate(-189px, -189px);
+    transform:translate(-189px, -75px);
 }
 .landing-hero-logo img {
     width:296px;
