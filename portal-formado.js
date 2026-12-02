@@ -388,7 +388,7 @@
             + pfCampo('Concluído em', pfDataBr(pfUser.formadoEm || curso.formadoEm))
             + pfCampo('E-mail', pfUser.email)
             + pfCampo('WhatsApp', pfUser.whatsapp)
-            + '<div style="margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">'
+            + '<div style="grid-column:1/-1;margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">'
             + '<h3 style="font-size:13px;color:#1e293b;margin:0 0 8px"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Dados de uniforme</h3>'
             + '<div class="pf-grid">'
             + pfCampo('Camisa', u('camisa') || 'Não informado')
