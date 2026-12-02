@@ -1701,8 +1701,14 @@ async function ccVerAvaliados(id) {
             var avF = (f && f.av) || {};
             var g = historico[String(f.cpf)] || {};
             if (g.turma && avF.turma && String(g.turma) !== String(avF.turma)) g = {};
-            if (tipo === 'final_teorica') return ccNumeroNota(avF.avFinalTeorica != null ? avF.avFinalTeorica : g.avFinalTeorica);
-            if (tipo === 'final_pratica') return ccNumeroNota(avF.avFinalPratica != null ? avF.avFinalPratica : g.avFinalPratica);
+            if (tipo === 'final_teorica') {
+                var ft = ccNumeroNota(avF.avFinalTeorica);
+                return ft != null ? ft : ccNumeroNota(g.avFinalTeorica);
+            }
+            if (tipo === 'final_pratica') {
+                var fp = ccNumeroNota(avF.avFinalPratica);
+                return fp != null ? fp : ccNumeroNota(g.avFinalPratica);
+            }
             var pratica = tipo === 'pratica';
             var notasF = (pratica ? avF.notasPraticas : avF.notasTeoricas) || {};
             var notasG = (pratica ? g.notasPraticas : g.notasTeoricas) || {};
