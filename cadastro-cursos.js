@@ -1640,15 +1640,108 @@ async function ccEmbaralharAv(id) {
     } catch (e) { alert('Erro ao embaralhar: ' + e.message); }
 }
 
+function ccNumeroNota(v) {
+    if (v == null || v === '') return null;
+    var n = Number(String(v).replace(',', '.'));
+    return isNaN(n) ? null : n;
+}
+function ccNotaTexto(v) {
+    var n = ccNumeroNota(v);
+    if (n == null) return '—';
+    return String(Math.round(n * 100) / 100).replace('.', ',');
+}
 async function ccVerAvaliados(id) {
     var av = ccAvsCache.find(function (a) { return a._id === id; });
+    if (!av) { alert('Avaliação não encontrada. Recarregue a guia Criar Avaliação.'); return; }
     try {
-        var snap = await ccRef('respostas').where('avaliacaoId', '==', id).get();
-        var linhas = [];
-        snap.forEach(function (d) { var r = d.data() || {}; linhas.push('<tr><td style="padding:6px;border-bottom:1px solid #eef2f7">' + ccEsc(r.nome) + '</td><td style="padding:6px;border-bottom:1px solid #eef2f7">' + ccEsc(r.cpf) + '</td><td style="padding:6px;border-bottom:1px solid #eef2f7;font-weight:800">' + ccEsc(r.nota != null ? r.nota : '-') + '</td></tr>'); });
-        var html = '<h3 style="margin:0 0 10px">Avaliados - ' + ccEsc(av ? av.nome : '') + '</h3>'
-            + (linhas.length ? '<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f1f5f9"><th style="padding:6px;text-align:left">Nome</th><th style="padding:6px;text-align:left">CPF</th><th style="padding:6px;text-align:left">Nota</th></tr></thead><tbody>' + linhas.join('') + '</tbody></table>'
-                : '<p style="color:#94a3b8">Nenhuma resposta registrada.</p>');
+        var tipo = String(av.tipo || 'teorica');
+        var chave = String(av.aulaId || av._id);
+        var resultados = await Promise.all([
+            ccRef('respostas').where('avaliacaoId', '==', id).get(),
+            ccRef('fichaAvaliacoes').get(),
+            ccDb().collection('avaliacoesAlunos').get().catch(function () { return null; })
+        ]);
+        var respSnap = resultados[0], fichaSnap = resultados[1], adminSnap = resultados[2];
+        var historico = {};
+        if (adminSnap) adminSnap.forEach(function (d) { historico[String(d.id)] = d.data() || {}; });
+
+        var mapa = {}, ordem = [];
+        function adicionar(cpf, nome, nota, acertos, total) {
+            cpf = String(cpf || '');
+            if (!cpf) return;
+            if (!mapa[cpf]) {
+                mapa[cpf] = { cpf: cpf, nome: nome || '', nota: nota, acertos: acertos, total: total };
+                ordem.push(cpf);
+                return;
+            }
+            var item = mapa[cpf];
+            if (!item.nome && nome) item.nome = nome;
+            if (item.nota == null && nota != null) item.nota = nota;
+            if (item.acertos == null && acertos != null) { item.acertos = acertos; item.total = total; }
+        }
+        respSnap.forEach(function (d) {
+            var r = d.data() || {};
+            var nota = ccNumeroNota(r.nota);
+            if (nota == null) nota = ccNumeroNota(r.pontos);
+            adicionar(r.cpf, r.nome, nota, r.respostasCertas, r.totalQuestoes);
+        });
+
+        function manualDaAvaliacao(manuais) {
+            if (!manuais || typeof manuais !== 'object') return null;
+            if (manuais[chave] && manuais[chave].nota != null) return manuais[chave];
+            var alvo = String(av.nome || '').trim();
+            var chaves = Object.keys(manuais);
+            for (var i = 0; i < chaves.length; i++) {
+                var m = manuais[chaves[i]] || {};
+                if (String(m.avaliacaoNome || '').trim() === alvo && m.nota != null) return m;
+            }
+            return null;
+        }
+        function notaDaFicha(f) {
+            var avF = (f && f.av) || {};
+            var g = historico[String(f.cpf)] || {};
+            if (g.turma && avF.turma && String(g.turma) !== String(avF.turma)) g = {};
+            if (tipo === 'final_teorica') return ccNumeroNota(avF.avFinalTeorica != null ? avF.avFinalTeorica : g.avFinalTeorica);
+            if (tipo === 'final_pratica') return ccNumeroNota(avF.avFinalPratica != null ? avF.avFinalPratica : g.avFinalPratica);
+            var pratica = tipo === 'pratica';
+            var notasF = (pratica ? avF.notasPraticas : avF.notasTeoricas) || {};
+            var notasG = (pratica ? g.notasPraticas : g.notasTeoricas) || {};
+            var nota = ccNumeroNota(notasF[chave]);
+            if (nota == null) nota = ccNumeroNota(notasG[chave]);
+            if (nota != null) return nota;
+            var man = manualDaAvaliacao(pratica ? avF.avPraticaManual : avF.avTeoricaManual)
+                || manualDaAvaliacao(pratica ? g.avPraticaManual : g.avTeoricaManual);
+            return man ? ccNumeroNota(man.nota) : null;
+        }
+        fichaSnap.forEach(function (d) {
+            var f = Object.assign({ _id: d.id }, d.data() || {});
+            var nota = notaDaFicha(f);
+            if (nota == null) return;
+            adicionar(f.cpf || d.id, (f.av && f.av.nome) || f.nome, nota, null, null);
+        });
+
+        ordem.sort(function (a, b) {
+            return String(mapa[a].nome || '').localeCompare(String(mapa[b].nome || ''), 'pt-BR');
+        });
+        var linhas = ordem.map(function (cpf) {
+            var it = mapa[cpf];
+            var acertos = (it.acertos != null && it.total != null)
+                ? ccEsc(it.acertos + '/' + it.total) : '—';
+            return '<tr>'
+                + '<td style="padding:7px;border-bottom:1px solid #eef2f7">' + ccEsc(it.nome || 'Sem nome') + '</td>'
+                + '<td style="padding:7px;border-bottom:1px solid #eef2f7">' + ccEsc(it.cpf) + '</td>'
+                + '<td style="padding:7px;border-bottom:1px solid #eef2f7;font-weight:800;color:#0f766e">' + ccNotaTexto(it.nota) + '</td>'
+                + '<td style="padding:7px;border-bottom:1px solid #eef2f7;color:#64748b">' + acertos + '</td>'
+                + '</tr>';
+        });
+        var html = '<h3 style="margin:0 0 4px">Avaliados - ' + ccEsc(av.nome || '') + '</h3>'
+            + '<p style="margin:0 0 10px;font-size:11px;color:#64748b">' + linhas.length + ' aluno(s) com nota ou resposta.</p>'
+            + (linhas.length
+                ? '<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f1f5f9">'
+                    + '<th style="padding:7px;text-align:left">Nome</th><th style="padding:7px;text-align:left">CPF</th>'
+                    + '<th style="padding:7px;text-align:left">Nota</th><th style="padding:7px;text-align:left">Acertos</th>'
+                    + '</tr></thead><tbody>' + linhas.join('') + '</tbody></table>'
+                : '<p style="color:#94a3b8">Nenhuma resposta ou nota registrada para esta avaliação.</p>');
         var modal = document.getElementById('cc-modal-generico'); var body = document.getElementById('cc-generico-body'); var tit = document.getElementById('cc-generico-titulo');
         if (tit) tit.textContent = 'Avaliados'; if (body) body.innerHTML = html; if (modal) modal.classList.remove('hidden');
     } catch (e) { alert(e.message); }
@@ -2765,14 +2858,17 @@ async function ccExcluirApt(id) {
 async function ccSincronizarFicha(silent) {
     if (!ccAtual || !ccAtual._id) return 0;
     try {
-        var [indSnap, avSnap, respSnap, presSnap, aptSnap, aulaSnap, fichaSnap] = await Promise.all([
+        var [indSnap, avSnap, respSnap, presSnap, aptSnap, aulaSnap, fichaSnap, adminSnap] = await Promise.all([
             ccRef('individuos').get(),
             ccRef('avaliacoes').get(),
             ccRef('respostas').get(),
             ccRef('presencas').get(),
             ccRef('apontamentos').get(),
             ccRef('aulas').get(),
-            ccRef('fichaAvaliacoes').get()
+            ccRef('fichaAvaliacoes').get(),
+            /* Historico da Secao de Avaliacao do administrador: guarda as notas
+               praticas lancadas manualmente e as medias/provas finais antigas. */
+            ccDb().collection('avaliacoesAlunos').get().catch(function () { return null; })
         ]);
         var aulasCurso = [];
         aulaSnap.forEach(function (d) { aulasCurso.push(Object.assign({ _id: d.id }, d.data() || {})); });
@@ -2784,6 +2880,15 @@ async function ccSincronizarFicha(silent) {
         fichaSnap.forEach(function (d) {
             var f = d.data() || {};
             if (f.cpf) avGravado[String(f.cpf)] = f;
+        });
+
+        /* Indexa o historico do administrador por CPF. Ele e apenas a BASE:
+           tudo o que ja existe no snapshot do curso (notas novas, medias e
+           provas finais lancadas no curso) continua prevalecendo. */
+        var avAdmin = {};
+        if (adminSnap) adminSnap.forEach(function (d) {
+            var a = d.data() || {};
+            if (a.cpf) avAdmin[String(a.cpf)] = a;
         });
 
         var avs = {};
@@ -2876,18 +2981,43 @@ async function ccSincronizarFicha(silent) {
             var base = (atual.exists && atual.data()) ? atual.data() : {};
             /* Começa pelo snapshot gravado neste proprio curso e só
                acrescenta/sobrescreve com as respostas das avaliações do curso.
-               IMPORTANTE: um mapa VAZIO nas avaliações NAO pode apagar notas
-               lançadas manualmente e ja salvas em fichaAvaliacoes. */
+               O historico do administrador entra como BASE para recuperar as
+               notas que nunca foram geradas por resposta (principalmente as
+               AV praticas, lancadas manualmente). Um mapa VAZIO no curso NAO
+               pode apagar esse historico. */
             var gravado = avGravado[cpf] || {}, avBase = base.av || gravado.av || {};
-            var av = Object.assign({}, gravado.av || {}, avBase);
-            ['notasTeoricas','notasPraticas','avTeoricaManual','avPraticaManual'].forEach(function (k) {
-                var a = (gravado.av && gravado.av[k] && typeof gravado.av[k] === 'object') ? gravado.av[k] : {};
+            var avAdm = avAdmin[cpf] || {};
+            var turmaLocal = String((avBase && avBase.turma) || p.turma || '');
+            if (turmaLocal && avAdm.turma && String(avAdm.turma) !== turmaLocal) avAdm = {};
+            var av = Object.assign({}, avAdm, avBase);
+            /* Notas numericas: o snapshot do curso prevalece; o historico
+               completa somente as chaves/aulas que ainda nao existem nele. */
+            ['notasTeoricas','notasPraticas'].forEach(function (k) {
+                var a = (avAdm[k] && typeof avAdm[k] === 'object') ? avAdm[k] : {};
                 var b = (avBase[k] && typeof avBase[k] === 'object') ? avBase[k] : {};
                 av[k] = Object.assign({}, a, b);
             });
+            /* Detalhes manuais ficam so com o snapshot do curso para nao
+               duplicar as mesmas avaliacoes na tela (o historico usa outra
+               chave interna nos detalhes). */
+            ['avTeoricaManual','avPraticaManual'].forEach(function (k) {
+                av[k] = (avBase[k] && typeof avBase[k] === 'object') ? Object.assign({}, avBase[k]) : {};
+            });
             ['foPositivos','foNegativos'].forEach(function (k) {
                 av[k] = (Array.isArray(avBase[k]) && avBase[k].length)
-                    ? avBase[k] : (Array.isArray(gravado.av && gravado.av[k]) ? gravado.av[k] : []);
+                    ? avBase[k] : (Array.isArray(avAdm[k]) ? avAdm[k] : []);
+            });
+            ['avFinalTeorica','avFinalPratica','mediaTeoricaManual','mediaPraticaManual'].forEach(function (k) {
+                if ((av[k] == null || av[k] === '') && avAdm[k] != null && avAdm[k] !== '') av[k] = avAdm[k];
+            });
+            // Se há detalhe manual mas falta o número simples, reconstruir notasTeoricas/notasPraticas.
+            [['avTeoricaManual', 'notasTeoricas'], ['avPraticaManual', 'notasPraticas']].forEach(function (par) {
+                var manuais = av[par[0]] && typeof av[par[0]] === 'object' ? av[par[0]] : {};
+                if (!av[par[1]] || typeof av[par[1]] !== 'object') av[par[1]] = {};
+                Object.keys(manuais).forEach(function (k) {
+                    var m = manuais[k] || {};
+                    if (m.nota != null && m.nota !== '' && av[par[1]][k] == null) av[par[1]][k] = m.nota;
+                });
             });
             (respostasPorCpf[cpf] || []).forEach(function (r) {
                 var avDoc = avs[String(r.avaliacaoId || '')];
@@ -2929,7 +3059,7 @@ async function ccSincronizarFicha(silent) {
                 apontamentos: apontamentosPorCpf[cpf] || base.apontamentos || [],
                 sincronizadoEm: agora,
                 cursoId: ccAtual._id
-            });
+            }, { merge: true });
             n++;
         }
         if (n) await batch.commit();
@@ -3626,9 +3756,12 @@ function ccAvalCalcular(dados, aulas, avs) {
     var c = (dados && aulas) ? { dados: dados, aulas: aulas, avs: avs || [] } : ccAvalCache;
     var av = (c && c.dados && c.dados.av) || {};
     var notasT = av.notasTeoricas || {}, notasP = av.notasPraticas || {};
+    var manuaisT = av.avTeoricaManual || {}, manuaisP = av.avPraticaManual || {};
     var somaT = 0, qtdT = 0, somaP = 0, qtdP = 0;
     Object.keys(notasT).forEach(function (k) { var n = parseFloat(notasT[k]); if (!isNaN(n) && n >= 0) { somaT += n; qtdT++; } });
+    Object.keys(manuaisT).forEach(function (k) { if (notasT[k] != null) return; var m = manuaisT[k] || {}; var n = parseFloat(m.nota); if (!isNaN(n) && n >= 0) { somaT += n; qtdT++; } });
     Object.keys(notasP).forEach(function (k) { var n = parseFloat(notasP[k]); if (!isNaN(n) && n >= 0) { somaP += n; qtdP++; } });
+    Object.keys(manuaisP).forEach(function (k) { if (notasP[k] != null) return; var m = manuaisP[k] || {}; var n = parseFloat(m.nota); if (!isNaN(n) && n >= 0) { somaP += n; qtdP++; } });
     var teor = qtdT ? Math.round((somaT / qtdT) * 10) / 10 : 0;
     var prat = qtdP ? Math.round((somaP / qtdP) * 10) / 10 : 0;
     var mTmanual = parseFloat(String(av.mediaTeoricaManual == null ? '' : av.mediaTeoricaManual).replace(',', '.'));
@@ -3702,7 +3835,8 @@ function ccAvalRenderAba() {
         var linhas = [], vistos = {};
         /* As notas vêm indexadas pelo aulaId do administrador — a mesma
            chave usada em avTeoricaManual / avPraticaManual. */
-        Object.keys(notas).forEach(function (k) {
+        var chavesNotas = Object.keys(notas).concat(Object.keys(manuais).filter(function (k) { return notas[k] == null; }));
+        chavesNotas.forEach(function (k) {
             var m = manuais[k] || {};
             var aulaRel = (c.aulas.todas || []).find(function (x) { return String(x.aulaId || x._id) === String(k); }) || {};
             var avRel = (c.avs || []).find(function (a) { return String(a.aulaId || a._id) === String(k); }) || {};
