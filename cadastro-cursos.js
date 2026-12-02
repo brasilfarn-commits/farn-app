@@ -3872,15 +3872,9 @@ function ccCertLerImagem(id) {
 }
 function ccFecharFormCert() { var f = document.getElementById('cc-cert-form'); if (f) f.style.display = 'none'; }
 async function ccSalvarCertificado() {
-    var dbg0 = document.getElementById('debug-validade');
-    if (dbg0) dbg0.textContent = 'BOTAO SALVAR CLICADO';
     var nome = ((document.getElementById('cc-cert-nome') || {}).value || '').trim();
     if (!nome) { alert('Informe o nome do certificado.'); return; }
     var id = (document.getElementById('cc-cert-id') || {}).value || '';
-    var elNome = document.getElementById('cc-cert-nome');
-    var elVal = document.getElementById('cc-cert-validade');
-    var dbg = document.getElementById('debug-validade');
-    if (dbg) dbg.textContent = 'DEBUG salvar: nome=[' + (elNome ? elNome.value : 'NULL') + '] validade=[' + (elVal ? elVal.value : 'NULL') + ']';
     var dados = {
         nome: nome,
         declaracao: ((document.getElementById('cc-cert-declaracao') || {}).value || '').trim(),
@@ -3898,27 +3892,10 @@ async function ccSalvarCertificado() {
         var verso = await ccCertLerImagem('cc-cert-verso');
         if (frente) await refSalvo.update({ frente: frente });
         if (verso) await refSalvo.update({ verso: verso });
-        var verif = await refSalvo.get();
-        var verifData = verif && verif.exists ? verif.data() : null;
-        var msg = 'SALVO OK. validade=[' + (dados.validade || '') + '] | LIDO DO BANCO=[' + (verifData ? (verifData.validade || 'VAZIO') : 'DOC_NAO_ENCONTRADO') + ']';
-        alert(msg);
         ccFecharFormCert(); ccInitCertificados();
     } catch (e) {
-        var dbg3 = document.getElementById('debug-validade');
-        if (dbg3) dbg3.textContent = 'ERRO AO SALVAR: ' + e.message;
         alert('Erro ao salvar certificado: ' + e.message);
     }
-}
-async function ccTesteSalvarValidade() {
-    var id = (document.getElementById('cc-cert-id') || {}).value || '';
-    if (!id) { alert('Salve o certificado primeiro (precisa de ID).'); return; }
-    var val = ((document.getElementById('cc-cert-validade') || {}).value || '').trim();
-    try {
-        await ccRef('certificados', id).update({ validade: val, testeValidade: val });
-        var verif = await ccRef('certificados', id).get();
-        var vd = verif.exists ? verif.data() : null;
-        alert('TESTE: enviado=[' + val + '] | no banco validade=[' + (vd ? (vd.validade || 'VAZIO') : 'DOC') + '] testeValidade=[' + (vd ? (vd.testeValidade || 'VAZIO') : 'DOC') + ']');
-    } catch (e) { alert('ERRO TESTE: ' + e.message); }
 }
 async function ccExcluirCertificado(id) {
     if (!confirm('Excluir este certificado?')) return;

@@ -247,10 +247,44 @@
         return '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">' + pfEsc(rotulo) + '</label>'
             + '<input id="' + id + '" class="config-input" style="width:100%" value="' + pfEsc(valor == null ? '' : valor) + '"></div>';
     }
+    var pfUsLiberado = false;
+    function pfUsSenhaConfere(senha) {
+        var esperada = String((pfUser && pfUser.senha) || '');
+        return esperada !== '' && String(senha) === esperada;
+    }
     function pfAbrirEditarUniformeSaude() {
-        var senha = window.prompt('Confirme sua senha para editar os dados:');
-        if (senha == null) return;
-        if (String(senha) !== String(pfUser.senha || '')) { alert('Senha incorreta.'); return; }
+        if (!pfUser) return;
+        pfUsLiberado = false;
+        var form = document.getElementById('pf-us-form');
+        if (!form) return;
+        form.innerHTML = '<div style="padding:6px 0">'
+            + '<p style="font-size:13px;color:#475569;margin:0 0 10px">Por segurança, confirme a senha do seu acesso para liberar a edição dos dados.</p>'
+            + '<div class="form-group"><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Senha</label>'
+            + '<input type="password" id="pf-us-senha" class="config-input" style="width:100%" autocomplete="current-password" onkeydown="if(event.key===\'Enter\'){event.preventDefault();pfDesbloquearUsModal();}"></div>'
+            + '<div id="pf-us-senha-erro" style="display:none;margin-top:8px;font-size:12px;color:#dc2626;font-weight:700">Senha incorreta. Tente novamente.</div>'
+            + '<button type="button" class="pf-btn" style="width:100%;margin-top:10px" onclick="pfDesbloquearUsModal()"><i class="fa-solid fa-lock-open" style="margin-right:6px"></i> Confirmar senha</button>'
+            + '</div>';
+        var acoes = document.getElementById('pf-us-acoes');
+        if (acoes) acoes.style.display = 'none';
+        var ov = document.getElementById('pf-us-overlay');
+        if (ov) ov.style.display = 'flex';
+        var inp = document.getElementById('pf-us-senha');
+        if (inp) { try { inp.focus(); } catch (e) {} }
+    }
+    function pfDesbloquearUsModal() {
+        var inp = document.getElementById('pf-us-senha');
+        if (!pfUsSenhaConfere(inp ? inp.value : '')) {
+            var erro = document.getElementById('pf-us-senha-erro');
+            if (erro) erro.style.display = 'block';
+            if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }
+            return;
+        }
+        pfUsLiberado = true;
+        pfUsRenderForm();
+        var acoes = document.getElementById('pf-us-acoes');
+        if (acoes) acoes.style.display = 'flex';
+    }
+    function pfUsRenderForm() {
         var form = document.getElementById('pf-us-form');
         if (!form) return;
         form.innerHTML = '<h3 style="font-size:13px;color:#1e293b;margin:0 0 8px"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Uniforme</h3>'
@@ -273,18 +307,18 @@
             + pfUsInput('pf-us-saudePeso', 'Peso (kg)', pfUsVal('saudePeso'))
             + pfUsInput('pf-us-saudeFatorRh', 'Fator RH', pfUsVal('saudeFatorRh'))
             + '</div>';
-        var ov = document.getElementById('pf-us-overlay');
-        if (ov) ov.style.display = 'flex';
     }
     function pfFecharUsModal(ev) {
         if (ev && ev.target !== document.getElementById('pf-us-overlay')) return;
+        pfUsLiberado = false;
+        var form = document.getElementById('pf-us-form');
+        if (form) form.innerHTML = '';
         var ov = document.getElementById('pf-us-overlay');
         if (ov) ov.style.display = 'none';
     }
     async function pfSalvarUsModal() {
-        var senha = window.prompt('Confirme sua senha novamente para salvar:');
-        if (senha == null) return;
-        if (String(senha) !== String(pfUser.senha || '')) { alert('Senha incorreta.'); return; }
+        if (!pfUser) return;
+        if (!pfUsLiberado) { alert('Confirme sua senha para editar os dados.'); return; }
         var cursoId = (pfCursos[0] && (pfCursos[0]._cursoId || pfCursos[0].cursoId)) || pfUser._cursoId || pfUser.cursoId;
         var docId = pfUser._docId;
         if (!cursoId || !docId) { alert('Não foi possível identificar seu cadastro.'); return; }
@@ -328,6 +362,8 @@
             });
             Object.assign(pfUser, { uniforme: uniforme, saude: saude });
             ['Camisa','Calca','Gondola','Bota','DiametroCabeca'].forEach(function (k) { pfUser['uniforme' + k] = uniforme[k.charAt(0).toLowerCase() + k.slice(1)]; });
+            ['Hipertensao','Diabete','Atipico','Fuma','BebidaAlco','Entorpecentes','Altura','Peso','FatorRh'].forEach(function (k) { pfUser['saude' + k] = saude[k.charAt(0).toLowerCase() + k.slice(1)] || ''; });
+            try { localStorage.setItem(PF_CHAVE, JSON.stringify(pfUser)); } catch (e) {}
             pfFecharUsModal();
             pfCarregarDados();
             alert('Dados salvos com sucesso.');
@@ -355,23 +391,23 @@
             + '<div style="margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">'
             + '<h3 style="font-size:13px;color:#1e293b;margin:0 0 8px"><i class="fa-solid fa-shirt" style="margin-right:6px;color:#7c3aed"></i>Dados de uniforme</h3>'
             + '<div class="pf-grid">'
-            + pfCampoSe('Camisa', u('camisa'))
-            + pfCampoSe('Calça OP', u('calca'))
-            + pfCampoSe('Gôndola OP', u('gondola'))
-            + pfCampoSe('Bota', u('bota'))
-            + pfCampoSe('Diâmetro cabeça', u('diametroCabeca'))
+            + pfCampo('Camisa', u('camisa') || 'Não informado')
+            + pfCampo('Calça OP', u('calca') || 'Não informado')
+            + pfCampo('Gôndola OP', u('gondola') || 'Não informado')
+            + pfCampo('Bota', u('bota') || 'Não informado')
+            + pfCampo('Diâmetro cabeça', u('diametroCabeca') || 'Não informado')
             + '</div>'
             + '<h3 style="font-size:13px;color:#1e293b;margin:12px 0 8px"><i class="fa-solid fa-heart-pulse" style="margin-right:6px;color:#dc2626"></i>Dados de saúde</h3>'
             + '<div class="pf-grid">'
-            + pfCampoSe('Hipertensão', s('hipertensao'))
-            + pfCampoSe('Diabete', s('diabete'))
-            + pfCampoSe('Atípico', s('atipico'))
-            + pfCampoSe('Fuma', s('fuma'))
-            + pfCampoSe('Bebida alco.', s('bebidaAlco'))
-            + pfCampoSe('Entorpecentes', s('entorpecentes'))
-            + pfCampoSe('Altura (m)', s('altura'))
-            + pfCampoSe('Peso (kg)', s('peso'))
-            + pfCampoSe('Fator RH', s('fatorRh'))
+            + pfCampo('Hipertensão', s('hipertensao') || 'Não informado')
+            + pfCampo('Diabete', s('diabete') || 'Não informado')
+            + pfCampo('Atípico', s('atipico') || 'Não informado')
+            + pfCampo('Fuma', s('fuma') || 'Não informado')
+            + pfCampo('Bebida alco.', s('bebidaAlco') || 'Não informado')
+            + pfCampo('Entorpecentes', s('entorpecentes') || 'Não informado')
+            + pfCampo('Altura (m)', s('altura') || 'Não informado')
+            + pfCampo('Peso (kg)', s('peso') || 'Não informado')
+            + pfCampo('Fator RH', s('fatorRh') || 'Não informado')
             + '</div>'
             + '<button type="button" class="pf-btn" style="margin-top:10px" onclick="pfAbrirEditarUniformeSaude()"><i class="fa-solid fa-pen" style="margin-right:5px"></i> Editar dados de uniforme e saúde</button>'
             + '</div>';
@@ -735,6 +771,10 @@
     global.pfFecharCertificado = pfFecharCertificado;
     global.pfAlternarPreviewImpressao = pfAlternarPreviewImpressao;
     global.pfImprimirCertificado = pfImprimirCertificado;
+    global.pfAbrirEditarUniformeSaude = pfAbrirEditarUniformeSaude;
+    global.pfFecharUsModal = pfFecharUsModal;
+    global.pfDesbloquearUsModal = pfDesbloquearUsModal;
+    global.pfSalvarUsModal = pfSalvarUsModal;
 
     window.addEventListener('DOMContentLoaded', async function () {
         if (global.farnManutencao && await global.farnManutencao.proteger(dbFirestore, 'formado', [PF_CHAVE])) return;
@@ -745,6 +785,10 @@
         (async function () {
             try {
                 pfCursos = await farnFormadoListarCursos(dbFirestore, pfUser.cpf, pfUser.senha, {});
+                if (pfCursos.length) {
+                    pfUser = Object.assign({}, pfUser, pfCursos[0]);
+                    try { localStorage.setItem(PF_CHAVE, JSON.stringify(pfUser)); } catch (e) {}
+                }
             } catch (e) { console.warn('Erro ao carregar cursos do formado:', e); }
             pfMostrarApp();
             pfValidarSessao();
