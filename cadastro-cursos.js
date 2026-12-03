@@ -1645,6 +1645,13 @@ function ccNumeroNota(v) {
     var n = Number(String(v).replace(',', '.'));
     return isNaN(n) ? null : n;
 }
+/* Normaliza o nome da avaliacao para casar o historico do administrador
+   (que usa outra chave interna) com as avaliacoes criadas neste curso. */
+function ccNormalizarNomeAv(v) {
+    var s = String(v == null ? '' : v);
+    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
 function ccNotaTexto(v) {
     var n = ccNumeroNota(v);
     if (n == null) return '—';
@@ -1689,18 +1696,20 @@ async function ccVerAvaliados(id) {
         function manualDaAvaliacao(manuais) {
             if (!manuais || typeof manuais !== 'object') return null;
             if (manuais[chave] && manuais[chave].nota != null) return manuais[chave];
-            var alvo = String(av.nome || '').trim();
+            if (manuais[av._id] && manuais[av._id].nota != null) return manuais[av._id];
+            var alvo = ccNormalizarNomeAv(av.nome || '');
+            if (!alvo) return null;
             var chaves = Object.keys(manuais);
             for (var i = 0; i < chaves.length; i++) {
                 var m = manuais[chaves[i]] || {};
-                if (String(m.avaliacaoNome || '').trim() === alvo && m.nota != null) return m;
+                if (m.nota == null) continue;
+                if (ccNormalizarNomeAv(m.avaliacaoNome || m.nome || '') === alvo) return m;
             }
             return null;
         }
         function notaDaFicha(f) {
             var avF = (f && f.av) || {};
             var g = historico[String(f.cpf)] || {};
-            if (g.turma && avF.turma && String(g.turma) !== String(avF.turma)) g = {};
             if (tipo === 'final_teorica') {
                 var ft = ccNumeroNota(avF.avFinalTeorica);
                 return ft != null ? ft : ccNumeroNota(g.avFinalTeorica);
@@ -2914,6 +2923,18 @@ async function ccSincronizarFicha(silent) {
             avs[d.id] = av;
         });
 
+        /* Indice das avaliacoes DESTE curso por nome normalizado. O historico
+           do administrador grava os lancamentos manuais com outra chave, mas
+           mantem o nome; por ele a nota e devolvida para a avaliacao certa. */
+        var avPorNome = {};
+        Object.keys(avs).forEach(function (id) {
+            var a = avs[id], tipoAv = String(a.tipo || 'teorica');
+            if (tipoAv.indexOf('final') === 0) return;
+            var nomeAv = ccNormalizarNomeAv(a.nome || '');
+            if (!nomeAv) nomeAv = ccNormalizarNomeAv(a.aula || '');
+            if (nomeAv && !avPorNome[nomeAv]) avPorNome[nomeAv] = a;
+        });
+
         var respostasPorCpf = {}, presencasPorCpf = {};
         respSnap.forEach(function (d) {
             var r = d.data() || {}, cpf = String(r.cpf || '');
@@ -2976,8 +2997,17 @@ async function ccSincronizarFicha(silent) {
                 });
             });
         });
+        /* Turmas existentes neste curso. O rotulo do individuo pode estar
+           divergente (ex.: BA-01 x BA-ALPHA), entao a comparacao e feita com
+           o conjunto do curso, e nao com o rotulo de cada aluno. */
+        var turmasCurso = {};
         var individuos = [];
-        indSnap.forEach(function (d) { individuos.push(Object.assign({ _id: d.id }, d.data() || {})); });
+        indSnap.forEach(function (d) {
+            var p = Object.assign({ _id: d.id }, d.data() || {});
+            individuos.push(p);
+            var t = String(p.turma || '').trim();
+            if (t) turmasCurso[t] = true;
+        });
 
         var batch = ccDb().batch(), n = 0, agora = new Date().toISOString();
         for (var i = 0; i < individuos.length; i++) {
@@ -2993,8 +3023,10 @@ async function ccSincronizarFicha(silent) {
                pode apagar esse historico. */
             var gravado = avGravado[cpf] || {}, avBase = base.av || gravado.av || {};
             var avAdm = avAdmin[cpf] || {};
-            var turmaLocal = String((avBase && avBase.turma) || p.turma || '');
-            if (turmaLocal && avAdm.turma && String(avAdm.turma) !== turmaLocal) avAdm = {};
+            /* Usa o historico do administrador quando a turma dele pertence a
+               este curso. Assim uma divergencia de rotulo do individuo nao
+               apaga as notas, mas dados de outra turma/curso ficam de fora. */
+            if (avAdm.turma && Object.keys(turmasCurso).length && !turmasCurso[String(avAdm.turma).trim()]) avAdm = {};
             var av = Object.assign({}, avAdm, avBase);
             /* Notas numericas: o snapshot do curso prevalece; o historico
                completa somente as chaves/aulas que ainda nao existem nele. */
@@ -3008,6 +3040,25 @@ async function ccSincronizarFicha(silent) {
                chave interna nos detalhes). */
             ['avTeoricaManual','avPraticaManual'].forEach(function (k) {
                 av[k] = (avBase[k] && typeof avBase[k] === 'object') ? Object.assign({}, avBase[k]) : {};
+            });
+            /* Devolve pelos NOMES as notas manuais antigas para as avaliacoes
+               atuais. Sem isso, uma AV pratica pode existir no historico com
+               outra chave e continuar aparecendo sem nota. Nunca sobrescreve
+               uma nota ja existente no curso. */
+            ['avTeoricaManual','avPraticaManual'].forEach(function (k) {
+                [avAdm[k], avBase[k]].forEach(function (mapa) {
+                    if (!mapa || typeof mapa !== 'object') return;
+                    Object.keys(mapa).forEach(function (mk) {
+                        var m = mapa[mk];
+                        if (!m || typeof m !== 'object' || m.nota == null || m.nota === '') return;
+                        var alvo = avPorNome[ccNormalizarNomeAv(m.avaliacaoNome || m.nome || '')];
+                        if (!alvo || !alvo.chaveNota) return;
+                        var campo = String(alvo.tipo || 'teorica') === 'pratica' ? 'notasPraticas' : 'notasTeoricas';
+                        if (av[campo][alvo.chaveNota] == null || av[campo][alvo.chaveNota] === '') {
+                            av[campo][alvo.chaveNota] = m.nota;
+                        }
+                    });
+                });
             });
             ['foPositivos','foNegativos'].forEach(function (k) {
                 av[k] = (Array.isArray(avBase[k]) && avBase[k].length)
