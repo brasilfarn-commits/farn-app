@@ -1476,8 +1476,13 @@ function landingCarregarInstituicao() {
             var nome = d.nomeFantasia || d.razaoSocial || 'FARN';
             var el = document.getElementById('landing-nome');
             if (el) el.textContent = nome.toUpperCase();
+            /* O cabecalho so troca a marca quando o nome e curto. Nomes
+               longos (razao social) ficam no rodape e no titulo da pagina,
+               senao ocupam varias linhas e desproporcionam o topo. */
+            var nomeCabecalho = String(nome || '').trim();
+            var cabeNoHeader = nomeCabecalho.length > 0 && nomeCabecalho.length <= 40;
             el = document.getElementById('landing-header-nome');
-            if (el) el.textContent = nome.toUpperCase();
+            if (el && cabeNoHeader) el.textContent = nomeCabecalho.toUpperCase();
             el = document.getElementById('landing-footer-nome');
             if (el) el.textContent = nome;
             el = document.getElementById('landing-copy-nome');
@@ -1486,10 +1491,14 @@ function landingCarregarInstituicao() {
             if (el) el.textContent = d.razaoSocial || '';
             el = document.getElementById('landing-footer-razao');
             if (el) el.textContent = d.razaoSocial || '';
+            /* Linha de apoio do cabecalho: usa o nomeFantasia so quando ele
+               e curto; nomes longos repetiriam a marca e cresceriam demais. */
+            var fantasia = String(d.nomeFantasia || '').trim();
+            var apoio = (cabeNoHeader && fantasia) ? fantasia : 'Força Auxiliar de Resgate Nacional';
             el = document.getElementById('landing-sub');
-            if (el && d.nomeFantasia) el.textContent = d.nomeFantasia;
+            if (el) { el.textContent = apoio; el.style.display = ''; }
             el = document.getElementById('landing-header-sub');
-            if (el && d.nomeFantasia) el.textContent = d.nomeFantasia;
+            if (el) { el.textContent = apoio; el.style.display = ''; }
             el = document.getElementById('landing-razao-titulo');
             if (el && d.razaoSocial) el.textContent = d.razaoSocial;
             el = document.getElementById('landing-cnpj');

@@ -57,6 +57,67 @@ function ccMatriculaGerar(v) {
     if (d.length < 5) return '';
     return 'ACD' + d.slice(-5);
 }
+
+/* ===== MATRICULA AUTOMATICA DE TURMA CONCLUIDA =====
+   Quando a turma da guia Projeto esta com status "Concluido", a matricula
+   passa a ser CRD.<TURMA>.<6 digitos do CPF><DDMMYYYY da previsao>.
+   Ex.: turma BA-01, CPF 13555762451, previsao 2026-11-09
+        -> CRD.BA01.13555709112026 */
+function ccTurmaChave(v) {
+    return String(v || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+function ccDataPrevisaoCredencial(v) {
+    var s = String(v || '').trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[3] + m[2] + m[1];
+    m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m) return m[1] + m[2] + m[3];
+    var d = s.replace(/\D/g, '');
+    return d.length === 8 ? d : '';
+}
+function ccCredencialTurma(turma, cpf) {
+    var chave = ccTurmaChave(turma && turma.nome);
+    var cpf6 = String(cpf || '').replace(/\D/g, '').slice(0, 6);
+    var data = ccDataPrevisaoCredencial(turma && turma.previsao);
+    if (!chave || cpf6.length < 6 || !data) return '';
+    return 'CRD.' + chave + '.' + cpf6 + data;
+}
+function ccTurmaConcluida(turma) {
+    return String((turma && turma.status) || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase() === 'CONCLUIDO';
+}
+/* Encontra a turma da guia Projeto a que o individuo pertence.
+   Prioridade: nome da turma (o formulario mostra o nome), turmaId, projeto
+   com uma unica turma e, por fim, quando o curso tem uma unica turma, essa
+   turma (caso dos cadastros antigos que ainda guardam o nome antigo). */
+function ccTurmaDoIndividuo(p, turmas) {
+    var lista = turmas || ccTurmasCurso || [];
+    if (!p || !lista.length) return null;
+    var projeto = String(p.projeto || '').trim();
+    var nome = ccTurmaChave(p.turma);
+    if (nome) {
+        var porNome = lista.filter(function (t) { return ccTurmaChave(t.nome) === nome; });
+        if (porNome.length === 1) return porNome[0];
+        if (porNome.length > 1 && projeto) {
+            var comProjeto = porNome.find(function (t) { return String(t.projeto || '').trim() === projeto; });
+            if (comProjeto) return comProjeto;
+        }
+        if (porNome.length) return porNome[0];
+    }
+    var id = String(p.turmaId || '').trim();
+    if (id) {
+        var porId = lista.find(function (t) { return String(t._id) === id; });
+        if (porId) return porId;
+    }
+    if (projeto) {
+        var porProjeto = lista.filter(function (t) { return String(t.projeto || '').trim() === projeto; });
+        if (porProjeto.length === 1) return porProjeto[0];
+    }
+    return lista.length === 1 ? lista[0] : null;
+}
 function ccIdadeCalcular(nasc) {
     if (!nasc) return 0;
     var d = new Date(String(nasc).slice(0, 10));
@@ -628,13 +689,89 @@ async function ccSalvarTurma() {
         cursoId: ccAtual._id,
         atualizadoEm: agora
     };
+    var anterior = id ? ccTurmasCurso.find(function (t) { return String(t._id) === String(id); }) : null;
+    var nomeAnterior = anterior ? String(anterior.nome || '') : '';
     try {
+        var turmaId = id;
         if (id) await ccRef('turmas', id).update(dados);
-        else { dados.criadoEm = agora; await ccRef('turmas').add(dados); }
+        else {
+            dados.criadoEm = agora;
+            var refNova = await ccRef('turmas').add(dados);
+            turmaId = refNova.id;
+        }
         ccLimparFormTurma();
         await ccCarregarProjetosTurmas();
-        ccMsg('cc-turma-msg', 'Turma salva somente neste curso.');
+        var qtdMatriculas = await ccAtualizarMatriculasTurma(turmaId, nomeAnterior);
+        var avisoPrevisao = ccTurmaConcluida(dados) && !ccDataPrevisaoCredencial(dados.previsao)
+            ? ' Preencha a previsao da turma para gerar as matriculas.'
+            : '';
+        ccMsg('cc-turma-msg', 'Turma salva somente neste curso.'
+            + (qtdMatriculas ? ' Matricula(s) atualizada(s): ' + qtdMatriculas + '.' : '')
+            + avisoPrevisao);
     } catch (e) { ccMsg('cc-turma-msg', 'Erro ao salvar: ' + e.message, '#dc2626'); }
+}
+
+/* Recalcula a matricula dos individuos ligados a uma turma.
+   Gera a credencial quando a turma esta concluida e volta para a matricula
+   ACD quando a turma deixa de estar concluida. */
+async function ccAtualizarMatriculasTurma(turmaId, nomeAnterior) {
+    if (!ccAtual || !ccDb()) return 0;
+    var turma = (ccTurmasCurso || []).find(function (t) { return String(t._id) === String(turmaId); });
+    if (!turma) return 0;
+    var chaveTurma = ccTurmaChave(turma.nome);
+    var chaveAnterior = ccTurmaChave(nomeAnterior);
+    var concluida = ccTurmaConcluida(turma);
+    var reCredencial = new RegExp('^CRD\\.(' + chaveTurma
+        + (chaveAnterior && chaveAnterior !== chaveTurma ? '|' + chaveAnterior : '') + ')\\.');
+    var snap = await ccRef('individuos').get();
+    var batch = ccDb().batch();
+    var mudouMatricula = 0;
+    var pendentes = 0;
+    snap.forEach(function (doc) {
+        var d = doc.data() || {};
+        var pertence = String(d.turmaId || '') === String(turma._id);
+        if (!pertence) {
+            var chaveInd = ccTurmaChave(d.turma);
+            pertence = !!chaveInd && (chaveInd === chaveTurma
+                || (!!chaveAnterior && chaveInd === chaveAnterior));
+        }
+        /* Quando o curso tem uma unica turma, todos os individuos pertencem
+           a ela (inclusive cadastros antigos que guardam o nome antigo). */
+        if (!pertence && (ccTurmasCurso || []).length === 1) pertence = true;
+        if (!pertence) return;
+        var patch = {};
+        var matriculaAtual = String(d.matricula || '');
+        if (concluida) {
+            var cred = ccCredencialTurma(turma, d.cpf);
+            if (!cred) return;
+            if (matriculaAtual !== cred || String(d.credencial || '') !== cred) {
+                patch.matricula = cred;
+                patch.credencial = cred;
+                patch.credencialModelo = 'CRD.TURMA.CPF6PREVISAO';
+                patch.credencialAtualizadaEm = new Date().toISOString();
+                patch.qrCode = cred;
+                mudouMatricula++;
+            }
+        } else if (reCredencial.test(matriculaAtual)) {
+            var acd = ccMatriculaGerar(d.cpf) || matriculaAtual;
+            patch.matricula = acd;
+            patch.credencial = '';
+            patch.credencialModelo = '';
+            patch.qrCode = acd;
+            mudouMatricula++;
+        }
+        if (String(d.turmaId || '') !== String(turma._id)) patch.turmaId = turma._id;
+        if (!Object.keys(patch).length) return;
+        patch.atualizadoEm = new Date().toISOString();
+        batch.update(ccRef('individuos', doc.id), patch);
+        pendentes++;
+    });
+    if (pendentes) {
+        await batch.commit();
+        await ccLoadIndividuos();
+        if (typeof ccIndRefreshVinculos === 'function') ccIndRefreshVinculos();
+    }
+    return mudouMatricula;
 }
 
 function ccEditarTurma(id) {
@@ -997,6 +1134,21 @@ async function ccPrePromoverIndividuo(c) {
     if (!dados.senha && cpf) dados.senha = cpf.substring(0, 6);
     /* Curso concluido: o aprovado entra como formado. */
     ccIndAplicarSituacao(dados, ccCursoConcluido() ? 'Formado' : 'Ativo');
+    if (!ccTurmasCurso.length) { try { await ccCarregarProjetosTurmas(); } catch (e) {} }
+    var turmaDoCurso = ccTurmaDoIndividuo(dados, ccTurmasCurso);
+    if (turmaDoCurso) {
+        dados.turmaId = turmaDoCurso._id;
+        if (ccTurmaConcluida(turmaDoCurso)) {
+            var credTurma = ccCredencialTurma(turmaDoCurso, dados.cpf);
+            if (credTurma) {
+                dados.matricula = credTurma;
+                dados.credencial = credTurma;
+                dados.credencialModelo = 'CRD.TURMA.CPF6PREVISAO';
+                dados.credencialAtualizadaEm = new Date().toISOString();
+                dados.qrCode = credTurma;
+            }
+        }
+    }
     var snap = await ccRef('individuos').get();
     var existente = null;
     snap.forEach(function (d) {
@@ -2672,6 +2824,29 @@ async function ccIndSalvarCandidato() {
     if (sit !== 'Formado' && dados.tipoPessoa === 'F') sit = 'Formado';
     if (sit === 'Formado' && dados.tipoPessoa === 'A') sit = 'Ativo';
     ccIndAplicarSituacao(dados, sit);
+    /* Turma concluida: a matricula/credencial e gerada pela turma da guia
+       Projeto (nome da turma + 6 digitos do CPF + previsao). */
+    var turmaDoCurso = ccTurmaDoIndividuo(dados, ccTurmasCurso);
+    if (turmaDoCurso) {
+        dados.turmaId = turmaDoCurso._id;
+        if (ccTurmaConcluida(turmaDoCurso)) {
+            var credTurma = ccCredencialTurma(turmaDoCurso, dados.cpf);
+            if (credTurma) {
+                dados.matricula = credTurma;
+                dados.credencial = credTurma;
+                dados.credencialModelo = 'CRD.TURMA.CPF6PREVISAO';
+                dados.credencialAtualizadaEm = new Date().toISOString();
+                dados.qrCode = credTurma;
+            }
+        } else if (/^CRD\./.test(String(dados.matricula || ''))) {
+            /* Turma deixou de estar concluida: volta para a matricula academica. */
+            var acdTurma = ccMatriculaGerar(dados.cpf) || dados.matricula;
+            dados.matricula = acdTurma;
+            dados.credencial = '';
+            dados.credencialModelo = '';
+            dados.qrCode = acdTurma;
+        }
+    }
     try {
         await ccRef('individuos', p._id).update(dados);
         ccIndVoltarForm();
