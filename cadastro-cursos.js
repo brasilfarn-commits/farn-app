@@ -1219,7 +1219,7 @@ function ccSetAba(aba) {
     ccAba = aba;
     if (aba !== 'preinscricao' && ccPreFormaAtiva) ccPreVoltarForm();
     if (aba !== 'individuos' && ccIndFormaAtiva) ccIndVoltarForm();
-    ['geral','avaliacao','disciplinas','individuos','projeto','preinscricao','apontamento','ficha','certificado','secaoavaliacao'].forEach(function (a) {
+    ['geral','avaliacao','disciplinas','individuos','projeto','preinscricao','apontamento','ficha','certificado','relatorios','secaoavaliacao'].forEach(function (a) {
         var el = document.getElementById('cc-tab-' + a);
         if (el) el.style.display = (a === aba) ? '' : 'none';
         var btn = document.getElementById('cc-aba-' + a);
@@ -1232,6 +1232,7 @@ function ccSetAba(aba) {
     if (aba === 'apontamento') ccInitApontamento();
     if (aba === 'ficha') ccInitFicha();
     if (aba === 'certificado') ccInitCertificados();
+    if (aba === 'relatorios') ccInitRelatorios();
     if (aba === 'secaoavaliacao') ccInitAvaliacao();
     if (aba === 'projeto' || aba === 'preinscricao') ccCarregarProjetosTurmas();
 }
@@ -4113,6 +4114,287 @@ async function ccVerCertificado(id) {
     if (tit) tit.textContent = c.nome || 'Certificado';
     if (body) body.innerHTML = html;
     if (m) m.classList.remove('hidden');
+}
+
+/* ============ ABA RELATORIOS ============ */
+var ccRelInstCache = null;
+var CC_RELATORIO_PADRAO = { nome: true, cpf: true, matricula: true, turma: true, situacao: true };
+var CC_RELATORIO_CAMPOS = [
+    { k: 'nome', r: 'Nome Completo', g: 'Dados pessoais' },
+    { k: 'cpf', r: 'CPF', g: 'Dados pessoais' },
+    { k: 'nascimento', r: 'Data de Nascimento', g: 'Dados pessoais' },
+    { k: 'estadoCivil', r: 'Estado Civil', g: 'Dados pessoais' },
+    { k: 'genero', r: 'Gênero', g: 'Dados pessoais' },
+    { k: 'nacionalidade', r: 'Nacionalidade', g: 'Dados pessoais' },
+    { k: 'naturalidade', r: 'Naturalidade', g: 'Dados pessoais' },
+    { k: 'profissao', r: 'Profissão', g: 'Dados pessoais' },
+    { k: 'mae', r: 'Nome da mãe', g: 'Dados pessoais' },
+    { k: 'pai', r: 'Nome do pai', g: 'Dados pessoais' },
+    { k: 'telefone', r: 'Telefone / WhatsApp', g: 'Dados pessoais' },
+    { k: 'email', r: 'E-mail', g: 'Dados pessoais' },
+    { k: 'cidade', r: 'Cidade', g: 'Dados pessoais' },
+    { k: 'estado', r: 'Estado', g: 'Dados pessoais' },
+    { k: 'matricula', r: 'Matrícula', g: 'Vínculo com o curso' },
+    { k: 'credencial', r: 'Credencial', g: 'Vínculo com o curso' },
+    { k: 'projeto', r: 'Projeto', g: 'Vínculo com o curso' },
+    { k: 'turma', r: 'Turma', g: 'Vínculo com o curso' },
+    { k: 'tipoPessoa', r: 'Tipo', g: 'Vínculo com o curso', v: function (p) { return p.tipoPessoa === 'F' ? 'Formado' : 'Acadêmico'; } },
+    { k: 'situacao', r: 'Situação', g: 'Vínculo com o curso', v: function (p) { return ccIndSituacao(p).rotulo; } },
+    { k: 'origem', r: 'Origem', g: 'Vínculo com o curso', v: function (p) { return p.origem === 'pre-inscricao' ? 'Pré-inscrição deste curso' : 'Cadastro deste curso'; } },
+    { k: 'dataCadastro', r: 'Data do cadastro', g: 'Vínculo com o curso' },
+    { k: 'cursosParticipa', r: 'Cursos em que participa', g: 'Vínculo com o curso', v: function (p) { return ccParticipaNomes(ccParticipaIds(p)).join(', '); } },
+    { k: 'uniformeCamisa', r: 'Camisa', g: 'Uniforme', v: function (p) { return (p.uniforme || {}).camisa || p.uniformeCamisa || ''; } },
+    { k: 'uniformeCalca', r: 'Calça OP', g: 'Uniforme', v: function (p) { return (p.uniforme || {}).calca || p.uniformeCalca || ''; } },
+    { k: 'uniformeGondola', r: 'Gôndola OP', g: 'Uniforme', v: function (p) { return (p.uniforme || {}).gondola || p.uniformeGondola || ''; } },
+    { k: 'uniformeBota', r: 'Bota', g: 'Uniforme', v: function (p) { return (p.uniforme || {}).bota || p.uniformeBota || ''; } },
+    { k: 'uniformeDiametroCabeca', r: 'Diâmetro da cabeça', g: 'Uniforme', v: function (p) { return (p.uniforme || {}).diametroCabeca || p.uniformeDiametroCabeca || ''; } },
+    { k: 'saudeHipertensao', r: 'Hipertensão', g: 'Saúde', v: function (p) { return (p.saude || {}).hipertensao || p.saudeHipertensao || ''; } },
+    { k: 'saudeDiabete', r: 'Diabete', g: 'Saúde', v: function (p) { return (p.saude || {}).diabete || p.saudeDiabete || ''; } },
+    { k: 'saudeAtipico', r: 'Atípico', g: 'Saúde', v: function (p) { return (p.saude || {}).atipico || p.saudeAtipico || ''; } },
+    { k: 'saudeFuma', r: 'Fuma', g: 'Saúde', v: function (p) { return (p.saude || {}).fuma || p.saudeFuma || ''; } },
+    { k: 'saudeBebidaAlco', r: 'Bebida alcoólica', g: 'Saúde', v: function (p) { return (p.saude || {}).bebidaAlco || p.saudeBebidaAlco || ''; } },
+    { k: 'saudeEntorpecentes', r: 'Entorpecentes', g: 'Saúde', v: function (p) { return (p.saude || {}).entorpecentes || p.saudeEntorpecentes || ''; } },
+    { k: 'saudeAltura', r: 'Altura (m)', g: 'Saúde', v: function (p) { return (p.saude || {}).altura || p.saudeAltura || ''; } },
+    { k: 'saudePeso', r: 'Peso (kg)', g: 'Saúde', v: function (p) { return (p.saude || {}).peso || p.saudePeso || ''; } },
+    { k: 'saudeFatorRh', r: 'Fator RH', g: 'Saúde', v: function (p) { return (p.saude || {}).fatorRh || p.saudeFatorRh || ''; } },
+    { k: 'observacoes', r: 'Observações', g: 'Outros' },
+    { k: 'foto3x4', r: 'Foto 3x4', g: 'Outros', foto: true },
+    { k: 'fotoUrl', r: 'URL da foto 3x4', g: 'Outros' },
+    { k: 'qrCode', r: 'QR Code', g: 'Outros' },
+    { k: 'senha', r: 'Senha do Portal', g: 'Outros' }
+];
+
+function ccRelatorioInstituicao() {
+    if (ccRelInstCache) return Promise.resolve(ccRelInstCache);
+    /* Reaproveita a mesma fonte da ficha do curso para manter nome e logo
+       identicos ao que ja aparece na instituicao. */
+    if (typeof fichaGeralCarregarInstituicao === 'function') {
+        return Promise.resolve(fichaGeralCarregarInstituicao(true)).then(function () {
+            ccRelInstCache = (typeof fichaGeralDadosInstituicao === 'function')
+                ? (fichaGeralDadosInstituicao() || {})
+                : {};
+            return ccRelInstCache;
+        }).catch(function () { ccRelInstCache = {}; return ccRelInstCache; });
+    }
+    var db = ccDb();
+    if (!db) return Promise.resolve({});
+    return db.collection('configuracoes').doc('instituicao').get().then(function (doc) {
+        ccRelInstCache = (doc && doc.exists) ? (doc.data() || {}) : {};
+        return ccRelInstCache;
+    }).catch(function () {
+        ccRelInstCache = {};
+        return ccRelInstCache;
+    });
+}
+function ccInitRelatorios() {
+    var info = document.getElementById('cc-relatorios-info');
+    if (!info) return;
+    function pintar() {
+        var total = (ccIndividuosCache || []).length;
+        info.innerHTML = ccAtual
+            ? 'Curso: <b>' + ccEsc(ccAtual.nome || '') + '</b>' + (total ? ' &middot; ' + total + ' indivíduo(s) carregado(s).' : '')
+            : 'Abra um curso para gerar relatórios.';
+    }
+    pintar();
+    if (ccAtual && typeof ccLoadIndividuos === 'function') {
+        Promise.resolve(ccLoadIndividuos()).then(pintar).catch(function () {});
+    }
+}
+function ccRelatorioRenderCampos() {
+    var box = document.getElementById('cc-rel-campos');
+    if (!box) return;
+    var grupos = [], mapa = {};
+    CC_RELATORIO_CAMPOS.forEach(function (c) {
+        if (!mapa[c.g]) { mapa[c.g] = []; grupos.push(c.g); }
+        mapa[c.g].push(c);
+    });
+    box.innerHTML = grupos.map(function (g) {
+        var itens = mapa[g].map(function (c) {
+            var marcado = CC_RELATORIO_PADRAO[c.k] ? ' checked' : '';
+            return '<label style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;margin:0 6px 6px 0;font-size:11.5px;color:#334155;cursor:pointer">'
+                + '<input type="checkbox" class="cc-rel-campo" data-chave="' + ccEsc(c.k) + '"' + marcado + '> '
+                + ccEsc(c.r) + '</label>';
+        }).join('');
+        return '<div style="margin-bottom:10px"><div style="font-size:10px;font-weight:800;color:#7c3aed;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">' + ccEsc(g) + '</div>' + itens + '</div>';
+    }).join('');
+}
+function ccRelatorioMarcar(marcar) {
+    var campos = document.querySelectorAll('#cc-rel-campos .cc-rel-campo');
+    for (var i = 0; i < campos.length; i++) campos[i].checked = !!marcar;
+}
+function ccRelatorioIndividuosOrdenados() {
+    return (ccIndividuosCache || []).slice().sort(function (a, b) {
+        return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+    });
+}
+function ccRelatorioRenderIndividuos() {
+    var box = document.getElementById('cc-rel-individuos');
+    if (!box) return;
+    var lista = ccRelatorioIndividuosOrdenados();
+    box.innerHTML = lista.map(function (p) {
+        var cpf = ccFormatCPF(p.cpf) || '';
+        var extra = [cpf, p.turma || ''].filter(Boolean).join(' - ');
+        return '<label class="cc-rel-ind" data-busca="' + ccEsc(String((p.nome || '') + ' ' + (p.cpf || '')).toLowerCase()) + '" style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;margin:0 6px 6px 0;font-size:11.5px;color:#334155;cursor:pointer">'
+            + '<input type="checkbox" class="cc-rel-individuo" data-id="' + ccEsc(p._id) + '" checked onchange="ccRelatorioContarIndividuos()"> '
+            + '<span><b>' + ccEsc(p.nome || '(sem nome)') + '</b>'
+            + (extra ? ' <span style="color:#94a3b8">' + ccEsc(extra) + '</span>' : '') + '</span></label>';
+    }).join('');
+    ccRelatorioContarIndividuos();
+}
+function ccRelatorioContarIndividuos() {
+    var cont = document.getElementById('cc-rel-ind-cont');
+    if (!cont) return;
+    var todos = document.querySelectorAll('#cc-rel-individuos .cc-rel-individuo');
+    var marcados = 0;
+    for (var i = 0; i < todos.length; i++) if (todos[i].checked) marcados++;
+    cont.textContent = '(' + marcados + ' de ' + todos.length + ')';
+}
+function ccRelatorioMarcarIndividuos(marcar) {
+    var lista = document.querySelectorAll('#cc-rel-individuos .cc-rel-individuo');
+    for (var i = 0; i < lista.length; i++) lista[i].checked = !!marcar;
+    ccRelatorioContarIndividuos();
+}
+function ccRelatorioFiltrarIndividuos(termo) {
+    var t = String(termo || '').trim().toLowerCase();
+    var lista = document.querySelectorAll('#cc-rel-individuos .cc-rel-ind');
+    for (var i = 0; i < lista.length; i++) {
+        var busca = lista[i].getAttribute('data-busca') || '';
+        lista[i].style.display = (!t || busca.indexOf(t) >= 0) ? '' : 'none';
+    }
+}
+function ccRelatorioFechar() {
+    var m = document.getElementById('cc-modal-relatorio');
+    if (m) m.classList.add('hidden');
+}
+async function ccRelatorioAbrir() {
+    if (!ccAtual) { alert('Abra um curso antes de criar o relatório.'); return; }
+    /* Recarrega sempre: o cache de individuos pode ter vindo de outro curso. */
+    try { await ccLoadIndividuos(); } catch (e) {}
+    if (!ccIndividuosCache || !ccIndividuosCache.length) {
+        alert('Este curso ainda não possui indivíduos cadastrados.');
+        return;
+    }
+    var nome = document.getElementById('cc-rel-nome');
+    if (nome) nome.value = 'Relatório - ' + (ccAtual.nome || 'Curso');
+    var busca = document.getElementById('cc-rel-ind-busca');
+    if (busca) busca.value = '';
+    ccRelatorioRenderCampos();
+    ccRelatorioRenderIndividuos();
+    ccInitRelatorios();
+    var m = document.getElementById('cc-modal-relatorio');
+    if (m) m.classList.remove('hidden');
+}
+function ccRelatorioValor(p, campo, mostrarSenha) {
+    p = p || {};
+    var valor = campo.v ? campo.v(p) : p[campo.k];
+    if (campo.k === 'cpf') return ccFormatCPF(valor) || '-';
+    if (campo.k === 'senha') {
+        var sen = String(valor == null ? '' : valor).trim();
+        if (!sen) return '-';
+        return mostrarSenha ? sen : '******';
+    }
+    if (Array.isArray(valor)) valor = valor.join(', ');
+    if (valor == null) return '-';
+    valor = String(valor).trim();
+    return valor || '-';
+}
+function ccRelatorioCelula(p, campo, mostrarSenha) {
+    if (campo.foto) {
+        var src = String(p.foto3x4 || p.fotoUrl || '').trim();
+        return src ? '<img class="rep-foto" src="' + ccEsc(src) + '" alt="Foto">' : '-';
+    }
+    return ccEsc(ccRelatorioValor(p, campo, mostrarSenha));
+}
+async function ccRelatorioGerar() {
+    var nome = String(((document.getElementById('cc-rel-nome') || {}).value || '')).trim();
+    if (!nome) { alert('Informe o nome do relatório.'); return; }
+    var campos = CC_RELATORIO_CAMPOS.filter(function (c) {
+        var el = document.getElementById('cc-rel-f-' + c.k);
+        if (!el) el = document.querySelector('#cc-rel-campos .cc-rel-campo[data-chave="' + c.k + '"]');
+        return !!(el && el.checked);
+    });
+    if (!campos.length) { alert('Escolha pelo menos um campo para o relatório.'); return; }
+    var marcados = {};
+    var checks = document.querySelectorAll('#cc-rel-individuos .cc-rel-individuo');
+    for (var i = 0; i < checks.length; i++) {
+        if (checks[i].checked) marcados[String(checks[i].getAttribute('data-id'))] = true;
+    }
+    var individuos = ccRelatorioIndividuosOrdenados().filter(function (p) {
+        return marcados[String(p._id)];
+    });
+    if (!individuos.length) { alert('Marque pelo menos um indivíduo para o relatório.'); return; }
+
+    var orientacao = ((document.getElementById('cc-rel-orientacao') || {}).value || 'landscape') === 'portrait' ? 'portrait' : 'landscape';
+    if (orientacao === 'portrait' && campos.length > 10) {
+        if (!confirm('Com ' + campos.length + ' campos, o modo retrato pode deixar as colunas ilegíveis. Gerar mesmo assim?')) return;
+    }
+
+    var win = window.open('', '_blank');
+    if (!win) { alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este site.'); return; }
+    win.document.write('<html><head><meta charset="utf-8"><title>' + ccEsc(nome) + '</title></head><body style="font-family:Arial;padding:24px;color:#334155"><b>Gerando relatório...</b></body></html>');
+    win.document.close();
+
+    ccRelInstCache = null; /* sempre pega nome/logo atuais da instituicao */
+    var inst = await ccRelatorioInstituicao();
+
+    var mostrarSenha = !!((document.getElementById('cc-rel-senhas') || {}).checked);
+    var agora = new Date();
+    var dataHora = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR');
+    var razao = String(inst.razaoSocial || inst.nomeFantasia || 'FARN - FORÇA AUXILIAR DE RESGATE NACIONAL').trim();
+    var fantasia = String(inst.nomeFantasia || '').trim();
+    var logo = String(inst.logo || '').trim();
+    var logoHtml = logo
+        ? '<img class="rep-logo" src="' + ccEsc(logo) + '" alt="Logo da instituição">'
+        : '<div class="rep-logo-vazio">FARN</div>';
+    var cursoTxt = ccAtual ? String(ccAtual.nome || '') : '';
+    var subtitulo = cursoTxt ? 'Curso: ' + cursoTxt : '';
+    var colspan = campos.length;
+    var ths = campos.map(function (c) { return '<th>' + ccEsc(c.r) + '</th>'; }).join('');
+    var trs = individuos.map(function (p) {
+        return '<tr>' + campos.map(function (c) { return '<td>' + ccRelatorioCelula(p, c, mostrarSenha) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    /* Muitos campos deixam as colunas estreitas: reduz a letra sem mexer no rodape. */
+    var densidade = campos.length > 24
+        ? 'th{font-size:6px!important;padding:3px!important}tbody td{font-size:5.8px!important;padding:3px!important}'
+        : (campos.length > 14 ? 'th{font-size:7px!important;padding:3px!important}tbody td{font-size:6.8px!important;padding:3px!important}' : '');
+    var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + ccEsc(nome) + '</title><style>'
+        + '@page{size:A4 ' + orientacao + ';margin:9mm}'
+        + 'body{font-family:Arial,Helvetica,sans-serif;color:#1e293b;margin:0;padding:18px;background:#eef2ff}'
+        + '.rep-toolbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}'
+        + '.rep-toolbar button{border:0;border-radius:9px;padding:9px 16px;background:#7c3aed;color:#fff;font-weight:800;font-size:12px;cursor:pointer}'
+        + '.rep-wrap{background:#fff;border:1px solid #dbe3f0;border-radius:8px;padding:14px;overflow:auto}'
+        + 'table.rep-tabela{width:100%;border-collapse:collapse;background:#fff}'
+        + '.rep-cab{display:flex;align-items:center;gap:14px;text-align:left;padding:0 0 10px}'
+        + '.rep-logo{width:58px;height:58px;object-fit:contain;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:3px;flex:none}'
+        + '.rep-logo-vazio{width:58px;height:58px;border-radius:10px;border:1px solid #cbd5e1;background:#f1f5f9;color:#7c3aed;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}'
+        + '.rep-inst{font-size:14px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.2px;line-height:1.25}'
+        + '.rep-fantasia{font-size:11px;font-weight:700;color:#7c3aed;margin-top:1px}'
+        + '.rep-titulo{font-size:16px;font-weight:800;color:#1e293b;margin-top:4px}'
+        + '.rep-sub{font-size:10.5px;color:#64748b;margin-top:2px}'
+        + 'thead .rep-head td{background:#fff;border-bottom:2px solid #7c3aed;padding:6px 8px 8px}'
+        + 'th{background:#f1f5f9;color:#334155;text-align:left;font-size:8.8px;text-transform:uppercase;letter-spacing:.2px;padding:6px 5px;border:1px solid #dbe3f0}'
+        + 'td{font-size:8.6px;color:#334155;padding:5px;border:1px solid #e2e8f0;vertical-align:top;word-break:break-word}'
+        + 'tbody tr:nth-child(even) td{background:#f8fafc}'
+        + '.rep-foto{width:34px;height:44px;object-fit:cover;border:1px solid #cbd5e1;border-radius:4px}'
+        + 'tfoot td{border-top:2px solid #7c3aed;padding:7px 5px;font-size:9px;color:#475569}'
+        + densidade
+        + '.rep-rodape{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}'
+        + '@media print{body{padding:0;background:#fff}.rep-toolbar{display:none}.rep-wrap{border:0;border-radius:0;padding:0;overflow:visible}thead{display:table-header-group}tfoot{display:table-footer-group}tr{page-break-inside:avoid}table.rep-tabela{font-size:8.3px}td,th{padding:4px}}'
+        + '</style></head><body><div class="rep-toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button></div>'
+        + '<div class="rep-wrap"><table class="rep-tabela"><thead>'
+        + '<tr class="rep-head"><td colspan="' + colspan + '"><div class="rep-cab">' + logoHtml
+        + '<div><div class="rep-inst">' + ccEsc(razao) + '</div>'
+        + (fantasia ? '<div class="rep-fantasia">' + ccEsc(fantasia) + '</div>' : '')
+        + '<div class="rep-titulo">' + ccEsc(nome) + '</div>'
+        + (subtitulo ? '<div class="rep-sub">' + ccEsc(subtitulo) + '</div>' : '')
+        + '<div class="rep-sub">' + individuos.length + ' indivíduo(s)</div></div></div></td></tr>'
+        + '<tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody>'
+        + '<tfoot><tr><td colspan="' + colspan + '"><div class="rep-rodape"><span>Relatório gerado em ' + ccEsc(dataHora) + '</span><span>' + ccEsc(razao) + '</span></div></td></tr></tfoot>'
+        + '</table></div><script>window.onload=function(){setTimeout(function(){window.focus();window.print();},700);}<\/script></body></html>';
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    ccRelatorioFechar();
 }
 
 /* Carrega as aulas tambem no modal de avaliacao quando a aba e aberta */
