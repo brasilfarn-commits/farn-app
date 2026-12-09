@@ -9,6 +9,10 @@ var banerEditandoId = null;
 var banerItens = [];
 var banerCarregado = false;
 var banerTimers = {};
+var BANER_CURTIDAS_COLECAO = 'bannersCurtidas';
+var BANER_CURTIDAS_KEY = 'farn_banner_curtidas_v1';
+var banerCurtidas = {};
+var banerCurtidasUnsub = null;
 
 function banerEscapar(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -27,6 +31,167 @@ function banerNovoId() {
 function banerNumerico(v, fallback) {
     var n = parseFloat(v);
     return isFinite(n) ? n : fallback;
+}
+
+/* ============================================================
+   CURTIDAS DO BANNER
+   Colecao: bannersCurtidas (1 documento por item de banner)
+   Chave do documento: <idDoBanner>__<idDoItem>
+   ============================================================ */
+
+function banerLikeKey(bannerId, itemId) {
+    return String(bannerId || 'banner') + '__' + String(itemId || 'item');
+}
+
+function banerCurtidasLocais() {
+    try {
+        var raw = localStorage.getItem(BANER_CURTIDAS_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+}
+
+function banerSalvarCurtidasLocais(arr) {
+    try { localStorage.setItem(BANER_CURTIDAS_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+
+function banerCurtiuLocal(key) {
+    return banerCurtidasLocais().indexOf(key) >= 0;
+}
+
+function banerTotalCurtidas(key) {
+    var c = banerCurtidas[key];
+    return c ? banerNumerico(c.total, 0) : 0;
+}
+
+function banerTotalCurtidasBanner(bannerId) {
+    var total = 0;
+    Object.keys(banerCurtidas).forEach(function (k) {
+        var c = banerCurtidas[k];
+        if (c && String(c.bannerId) === String(bannerId)) total += banerNumerico(c.total, 0);
+    });
+    return total;
+}
+
+function banerCarregarCurtidas(db) {
+    if (banerCurtidasUnsub || !db) return;
+    try {
+        banerCurtidasUnsub = db.collection(BANER_CURTIDAS_COLECAO).onSnapshot(function (snap) {
+            banerCurtidas = {};
+            if (snap && typeof snap.forEach === 'function') {
+                snap.forEach(function (d) {
+                    var dados = d.data() || {};
+                    banerCurtidas[d.id] = {
+                        total: banerNumerico(dados.total, 0),
+                        bannerId: dados.bannerId || '',
+                        itemId: dados.itemId || ''
+                    };
+                });
+            }
+            banerAtualizarContadores();
+            if (document.getElementById('baner-lista')) banerRenderLista();
+        }, function (e) {
+            console.error('Erro ao acompanhar curtidas:', e);
+        });
+    } catch (e) {
+        console.error('Erro ao carregar curtidas:', e);
+    }
+}
+
+function banerInjetarEstiloCurtidas() {
+    if (document.getElementById('farn-baner-like-style')) return;
+    var st = document.createElement('style');
+    st.id = 'farn-baner-like-style';
+    st.textContent = [
+        '.landing-banner-like{position:absolute;right:14px;bottom:14px;z-index:4;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.5);color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s ease,transform .15s ease,color .2s ease;line-height:1;font-family:inherit;}',
+        '.landing-banner-like:hover{background:rgba(15,23,42,.72);transform:translateY(-1px);}',
+        '.landing-banner-like i{font-size:14px;}',
+        '.landing-banner-like.curtido{color:#fecdd3;}',
+        '.landing-banner-like.curtido i{color:#fb7185;}',
+        '.landing-banner-like:disabled{opacity:.7;cursor:default;transform:none;}',
+        '.landing-banner-like-count{min-width:14px;text-align:center;}',
+        '@media (max-width:768px){.landing-banner-like{right:10px;bottom:10px;padding:6px 11px;font-size:12px;}}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(st);
+}
+
+function banerAtualizarLike(rot) {
+    var btn = rot ? rot.querySelector('.landing-banner-like') : null;
+    if (!btn) return;
+    var slide = rot.querySelector('.landing-banner-slide.active');
+    var key = slide ? (slide.dataset.likeKey || '') : '';
+    rot.dataset.likeKey = key;
+    var total = key ? banerTotalCurtidas(key) : 0;
+    var curtiu = key ? banerCurtiuLocal(key) : false;
+    btn.classList.toggle('curtido', curtiu);
+    btn.title = curtiu ? 'Remover curtida' : 'Curtir este banner';
+    btn.setAttribute('aria-pressed', curtiu ? 'true' : 'false');
+    var num = btn.querySelector('.landing-banner-like-count');
+    if (num) num.textContent = total;
+    var icone = btn.querySelector('i');
+    if (icone) icone.className = curtiu ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+}
+
+function banerAtualizarContadores() {
+    document.querySelectorAll('.landing-banner-rotator').forEach(function (rot) {
+        if (rot.querySelector('.landing-banner-like')) banerAtualizarLike(rot);
+    });
+}
+
+function banerCriarLike(rot) {
+    if (!rot || rot.querySelector('.landing-banner-like')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'landing-banner-like';
+    btn.innerHTML = '<i class="fa-regular fa-heart"></i><span class="landing-banner-like-count">0</span>';
+    btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        banerCurtir(rot);
+    });
+    rot.appendChild(btn);
+    banerAtualizarLike(rot);
+}
+
+async function banerCurtir(rot) {
+    var key = rot ? rot.dataset.likeKey : '';
+    if (!key) return;
+    var db = banerRef();
+    if (!db) return;
+    var slide = rot.querySelector('.landing-banner-slide.active');
+    var bannerId = slide ? (slide.dataset.bannerId || '') : '';
+    var itemId = slide ? (slide.dataset.itemId || '') : '';
+    var btn = rot.querySelector('.landing-banner-like');
+    var locais = banerCurtidasLocais();
+    var curtiu = locais.indexOf(key) >= 0;
+    var delta = curtiu ? -1 : 1;
+    if (btn) btn.disabled = true;
+    try {
+        var ref = db.collection(BANER_CURTIDAS_COLECAO).doc(key);
+        var snap = await ref.get();
+        var atual = (snap && snap.exists && snap.data()) ? snap.data() : {};
+        var total = Math.max(0, banerNumerico(atual.total, 0) + delta);
+        await ref.set({
+            bannerId: bannerId || atual.bannerId || '',
+            itemId: itemId || atual.itemId || '',
+            total: total,
+            atualizadoEm: new Date().toISOString()
+        }, { merge: true });
+        banerCurtidas[key] = {
+            total: total,
+            bannerId: bannerId || atual.bannerId || '',
+            itemId: itemId || atual.itemId || ''
+        };
+        if (curtiu) locais = locais.filter(function (k) { return k !== key; });
+        else locais.push(key);
+        banerSalvarCurtidasLocais(locais);
+        banerAtualizarLike(rot);
+        if (document.getElementById('baner-lista')) banerRenderLista();
+    } catch (e) {
+        alert('Não foi possível registrar a curtida: ' + (e && e.message ? e.message : 'erro desconhecido'));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function banerItemVazio(tipo) {
@@ -241,6 +406,8 @@ var banerUnsub = null;
 function banerCarregar() {
     var db = banerRef();
     if (!db) { banerRenderLista(); return; }
+    banerInjetarEstiloCurtidas();
+    banerCarregarCurtidas(db);
     /* Uma unica inscricao: o FarnDB avisa quando a colecao chega do servidor
        e a cada mudanca. Assim o banner aparece/atualiza sem precisar
        recarregar a pagina uma segunda vez. */
@@ -277,11 +444,13 @@ function banerRenderLista() {
         var pagina = b.pagina === 'custom' ? (b.paginaCustom || 'personalizado') : (b.pagina || 'index');
         var itens = (b.itens || []).length;
         var status = b.ativo === false ? '<span style="font-size:10px;background:#fee2e2;color:#991b1b;border-radius:99px;padding:2px 7px">Inativo</span>' : '<span style="font-size:10px;background:#dcfce7;color:#166534;border-radius:99px;padding:2px 7px">Ativo</span>';
+        var curtidas = banerTotalCurtidasBanner(b._id || b.id);
         return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#fff;box-shadow:0 4px 12px rgba(15,23,42,.04)">' +
             '<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px">' +
             '<i class="fa-solid fa-images" style="color:#4f46e5;margin-top:2px"></i>' +
             '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:#0f172a">' + banerEscapar(b.nome) + '</div>' +
-            '<div style="font-size:11px;color:#64748b;margin-top:3px">Página: ' + banerEscapar(pagina) + ' · ' + itens + ' item(ns) · ' + banerEscapar(b.efeito || 'fade') + '</div></div>' + status + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:3px">Página: ' + banerEscapar(pagina) + ' · ' + itens + ' item(ns) · ' + banerEscapar(b.efeito || 'fade') + '</div>' +
+            '<div style="font-size:11px;color:#be123c;margin-top:3px"><i class="fa-solid fa-heart"></i> ' + curtidas + ' curtida(s)</div></div>' + status + '</div>' +
             '<div style="display:flex;gap:8px;margin-top:12px">' +
             '<button type="button" class="btn-primary btn-sm" onclick="banerEditar(\'' + id + '\')"><i class="fa-solid fa-pen"></i> Editar</button>' +
             '<button type="button" class="btn-outline btn-sm" style="color:#dc2626" onclick="banerExcluir(\'' + id + '\')"><i class="fa-solid fa-trash"></i> Excluir</button>' +
@@ -396,6 +565,9 @@ function banerCriarNo(section, banner) {
         var slide = document.createElement('div');
         slide.className = 'landing-banner-slide' + (idx === 0 ? ' active' : '');
         slide.style.justifyContent = justificar;
+        slide.dataset.likeKey = banerLikeKey(it._bannerId, it._itemId || it.id);
+        slide.dataset.bannerId = it._bannerId || '';
+        slide.dataset.itemId = it._itemId || it.id || '';
         var media = it.url || it.arquivoUrl;
         var inner;
         if (it.tipo === 'video' && media) {
@@ -453,6 +625,7 @@ function banerCriarNo(section, banner) {
             banerTimers[timerKey] = setInterval(function () { banerAvancar(rot, 1); }, (banner.intervalo || 5) * 1000);
         }
     }
+    banerCriarLike(rot);
     mount.appendChild(rot);
     section.insertBefore(mount, section.firstChild);
 }
@@ -470,6 +643,7 @@ function banerMostrar(rot, idx) {
     dots.forEach(function (d, i) { d.classList.toggle('active', i === novo); });
     var videos = rot.querySelectorAll('video');
     videos.forEach(function (v) { try { if (!slides[novo].contains(v)) v.pause(); else v.play().catch(function () {}); } catch (e) {} });
+    banerAtualizarLike(rot);
 }
 
 function banerAvancar(rot, delta) {
@@ -513,13 +687,21 @@ async function banerMontarPublicos() {
         var itens = [];
         candidatos.forEach(function (b) {
             (b.itens || []).forEach(function (it) {
-                if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) itens.push(it);
+                if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) {
+                    var copia = Object.assign({}, it);
+                    copia._bannerId = b._id || b.id || '';
+                    copia._itemId = it.id || ('item-' + itens.length);
+                    itens.push(copia);
+                }
             });
         });
         itens.forEach(function (it, idx) {
             var slide = document.createElement('div');
             slide.className = 'landing-banner-slide' + (idx === 0 ? ' active' : '');
             slide.style.justifyContent = justificar;
+            slide.dataset.likeKey = banerLikeKey(it._bannerId, it._itemId);
+            slide.dataset.bannerId = it._bannerId || '';
+            slide.dataset.itemId = it._itemId || '';
             var media = it.url || it.arquivoUrl;
             var el;
             if (it.tipo === 'video' && media) {
@@ -547,6 +729,7 @@ async function banerMontarPublicos() {
             }
             if (cfg.autoplay !== false) banerTimers['index'] = setInterval(function () { banerAvancar(inner, 1); }, (cfg.intervalo || 5) * 1000);
         }
+        banerCriarLike(inner);
         mount.appendChild(inner);
         alvo.insertBefore(mount, rot);
         rot.style.display = 'none';
@@ -563,7 +746,12 @@ async function banerMontarPublicos() {
     var itensPagina = [];
     candidatos.forEach(function (b) {
         (b.itens || []).forEach(function (it) {
-            if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) itensPagina.push(it);
+            if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) {
+                var copia = Object.assign({}, it);
+                copia._bannerId = b._id || b.id || '';
+                copia._itemId = it.id || ('item-' + itensPagina.length);
+                itensPagina.push(copia);
+            }
         });
     });
     cfgPagina.itens = itensPagina;
