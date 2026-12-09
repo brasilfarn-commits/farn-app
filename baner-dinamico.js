@@ -472,6 +472,7 @@ function banerAvancar(rot, delta) {
 
 async function banerMontarPublicos() {
     // evitar duplicacao ao recarregar
+    Object.keys(banerTimers).forEach(function (k) { clearInterval(banerTimers[k]); delete banerTimers[k]; });
     document.querySelectorAll('.farn-banner-mount[data-baner-publico="1"]').forEach(function(el){ el.remove(); });
     var rot0 = document.getElementById('landing-banner-rotator'); if (rot0) { rot0.style.display=''; rot0.classList.add('landing-banner-empty'); if(!rot0.querySelector('.landing-banner-fallback')) rot0.innerHTML='<div class="landing-banner-fallback"><span class="landing-eyebrow" style="color:#93c5fd">FARN</span><h3 style="margin:6px 0 0;color:#fff;font-size:clamp(18px,2.4vw,28px)">Formação com disciplina, técnica e compromisso.</h3></div>'; }
     var pagina = banerChavePagina();
@@ -490,7 +491,7 @@ async function banerMontarPublicos() {
         rot.classList.remove('landing-banner-empty');
         var mount = document.createElement('div');
         mount.className = 'farn-banner-mount'; mount.dataset.banerPublico = '1';
-        mount.dataset.bannerId = candidatos[0]._id || candidatos[0].id || '';
+        mount.dataset.bannerId = candidatos.map(function (b) { return b._id || b.id || ''; }).join('-');
         mount.style.width = candidatos[0].largura || '100%';
         mount.style.margin = '0 auto';
         var cfg = candidatos[0];
@@ -499,7 +500,14 @@ async function banerMontarPublicos() {
         inner.style.minHeight = cfg.altura || '132px';
         inner.dataset.efeito = cfg.efeito || 'fade';
         var justificar = (cfg.alinhamento || 'center') === 'left' ? 'flex-start' : (cfg.alinhamento || 'center') === 'right' ? 'flex-end' : 'center';
-        var itens = (cfg.itens || []).filter(function (it) { return it && (it.url || it.arquivoUrl || it.texto || it.titulo); });
+        /* Junta os itens de todos os banners ativos da pagina em um unico
+           rotator, para que mais de um banner cadastrado tambem alterne. */
+        var itens = [];
+        candidatos.forEach(function (b) {
+            (b.itens || []).forEach(function (it) {
+                if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) itens.push(it);
+            });
+        });
         itens.forEach(function (it, idx) {
             var slide = document.createElement('div');
             slide.className = 'landing-banner-slide' + (idx === 0 ? ' active' : '');
@@ -541,7 +549,17 @@ async function banerMontarPublicos() {
     else if (pagina === 'consultar-regularidade') alvo = document.querySelector('.cr-main') || document.body;
     else alvo = document.querySelector('main') || document.body;
     if (!alvo) return;
-    candidatos.slice(0, 3).forEach(function (b) { banerCriarNo(alvo, b); });
+    /* Mesmo comportamento do index: um unico rotator com os itens de todos
+       os banners ativos da pagina. */
+    var cfgPagina = Object.assign({}, candidatos[0]);
+    var itensPagina = [];
+    candidatos.forEach(function (b) {
+        (b.itens || []).forEach(function (it) {
+            if (it && (it.url || it.arquivoUrl || it.texto || it.titulo)) itensPagina.push(it);
+        });
+    });
+    cfgPagina.itens = itensPagina;
+    banerCriarNo(alvo, cfgPagina);
 }
 
 if (document.readyState === 'loading') {
