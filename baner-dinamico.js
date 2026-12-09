@@ -35,12 +35,12 @@ function banerNumerico(v, fallback) {
 
 /* ============================================================
    CURTIDAS DO BANNER
-   Colecao: bannersCurtidas (1 documento por item de banner)
-   Chave do documento: <idDoBanner>__<idDoItem>
+   Colecao: bannersCurtidas (1 documento por banner)
+   Chave do documento: <idDoBanner>
    ============================================================ */
 
-function banerLikeKey(bannerId, itemId) {
-    return String(bannerId || 'banner') + '__' + String(itemId || 'item');
+function banerLikeKey(bannerId) {
+    return String(bannerId || 'banner');
 }
 
 function banerCurtidasLocais() {
@@ -65,12 +65,7 @@ function banerTotalCurtidas(key) {
 }
 
 function banerTotalCurtidasBanner(bannerId) {
-    var total = 0;
-    Object.keys(banerCurtidas).forEach(function (k) {
-        var c = banerCurtidas[k];
-        if (c && String(c.bannerId) === String(bannerId)) total += banerNumerico(c.total, 0);
-    });
-    return total;
+    return banerTotalCurtidas(banerLikeKey(bannerId));
 }
 
 function banerCarregarCurtidas(db) {
@@ -83,8 +78,7 @@ function banerCarregarCurtidas(db) {
                     var dados = d.data() || {};
                     banerCurtidas[d.id] = {
                         total: banerNumerico(dados.total, 0),
-                        bannerId: dados.bannerId || '',
-                        itemId: dados.itemId || ''
+                        bannerId: dados.bannerId || ''
                     };
                 });
             }
@@ -160,7 +154,6 @@ async function banerCurtir(rot) {
     if (!db) return;
     var slide = rot.querySelector('.landing-banner-slide.active');
     var bannerId = slide ? (slide.dataset.bannerId || '') : '';
-    var itemId = slide ? (slide.dataset.itemId || '') : '';
     var btn = rot.querySelector('.landing-banner-like');
     var locais = banerCurtidasLocais();
     var curtiu = locais.indexOf(key) >= 0;
@@ -173,14 +166,12 @@ async function banerCurtir(rot) {
         var total = Math.max(0, banerNumerico(atual.total, 0) + delta);
         await ref.set({
             bannerId: bannerId || atual.bannerId || '',
-            itemId: itemId || atual.itemId || '',
             total: total,
             atualizadoEm: new Date().toISOString()
         }, { merge: true });
         banerCurtidas[key] = {
             total: total,
-            bannerId: bannerId || atual.bannerId || '',
-            itemId: itemId || atual.itemId || ''
+            bannerId: bannerId || atual.bannerId || ''
         };
         if (curtiu) locais = locais.filter(function (k) { return k !== key; });
         else locais.push(key);
@@ -472,6 +463,7 @@ async function banerExcluir(id) {
     if (!db) return;
     try {
         await db.collection(BANER_COLECAO).doc(id).delete();
+        try { await db.collection(BANER_CURTIDAS_COLECAO).doc(id).delete(); } catch (e2) {}
         if (banerEditandoId === id) banerLimparForm();
         await banerCarregar();
     } catch (e) {
@@ -565,7 +557,7 @@ function banerCriarNo(section, banner) {
         var slide = document.createElement('div');
         slide.className = 'landing-banner-slide' + (idx === 0 ? ' active' : '');
         slide.style.justifyContent = justificar;
-        slide.dataset.likeKey = banerLikeKey(it._bannerId, it._itemId || it.id);
+        slide.dataset.likeKey = banerLikeKey(it._bannerId);
         slide.dataset.bannerId = it._bannerId || '';
         slide.dataset.itemId = it._itemId || it.id || '';
         var media = it.url || it.arquivoUrl;
@@ -699,7 +691,7 @@ async function banerMontarPublicos() {
             var slide = document.createElement('div');
             slide.className = 'landing-banner-slide' + (idx === 0 ? ' active' : '');
             slide.style.justifyContent = justificar;
-            slide.dataset.likeKey = banerLikeKey(it._bannerId, it._itemId);
+            slide.dataset.likeKey = banerLikeKey(it._bannerId);
             slide.dataset.bannerId = it._bannerId || '';
             slide.dataset.itemId = it._itemId || '';
             var media = it.url || it.arquivoUrl;
