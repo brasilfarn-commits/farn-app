@@ -206,7 +206,7 @@ function banerLimparForm() {
     var ind = document.getElementById('baner-indicadores'); if (ind) ind.checked = true;
     var int = document.getElementById('baner-intervalo'); if (int) int.value = '5';
     var lar = document.getElementById('baner-largura'); if (lar) lar.value = '100%';
-    var alt = document.getElementById('baner-altura'); if (alt) alt.value = '132px';
+    var alt = document.getElementById('baner-altura'); if (alt) alt.value = '198px';
     var cancelar = document.getElementById('baner-btn-cancelar'); if (cancelar) cancelar.style.display = 'none';
     var salvar = document.getElementById('baner-btn-salvar'); if (salvar) salvar.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar banner';
     banerPaginaChange();
@@ -223,7 +223,7 @@ function banerFormPreencher(b) {
     set('baner-efeito', b.efeito || 'fade');
     set('baner-intervalo', b.intervalo || 5);
     set('baner-largura', b.largura || '100%');
-    set('baner-altura', b.altura || '132px');
+    set('baner-altura', b.altura || '198px');
     set('baner-alinhamento', b.alinhamento || 'center');
     set('baner-edit-id', banerEditandoId);
     var ativo = document.getElementById('baner-ativo'); if (ativo) ativo.checked = b.ativo !== false;
@@ -329,7 +329,7 @@ async function banerSalvar() {
         efeito: document.getElementById('baner-efeito').value || 'fade',
         intervalo: intervalo,
         largura: (document.getElementById('baner-largura').value || '100%').trim(),
-        altura: (document.getElementById('baner-altura').value || '132px').trim(),
+        altura: (document.getElementById('baner-altura').value || '198px').trim(),
         alinhamento: document.getElementById('baner-alinhamento').value || 'center',
         ativo: document.getElementById('baner-ativo').checked,
         autoplay: document.getElementById('baner-autoplay').checked,
@@ -386,7 +386,7 @@ function banerCriarNo(section, banner) {
     mount.style.margin = '0 auto';
     var rot = document.createElement('div');
     rot.className = 'landing-banner-rotator';
-    rot.style.minHeight = banner.altura || '132px';
+    rot.style.minHeight = banner.altura || '198px';
     rot.dataset.efeito = banner.efeito || 'fade';
     var alinhamento = banner.alinhamento || 'center';
     var justificar = alinhamento === 'left' ? 'flex-start' : alinhamento === 'right' ? 'flex-end' : 'center';
@@ -505,7 +505,7 @@ async function banerMontarPublicos() {
         var cfg = candidatos[0];
         var inner = document.createElement('div');
         inner.className = 'landing-banner-rotator';
-        inner.style.minHeight = cfg.altura || '132px';
+        inner.style.minHeight = cfg.altura || '198px';
         inner.dataset.efeito = cfg.efeito || 'fade';
         var justificar = (cfg.alinhamento || 'center') === 'left' ? 'flex-start' : (cfg.alinhamento || 'center') === 'right' ? 'flex-end' : 'center';
         /* Junta os itens de todos os banners ativos da pagina em um unico
