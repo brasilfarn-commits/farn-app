@@ -237,18 +237,26 @@ function banerFormPreencher(b) {
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function banerCarregar() {
+var banerUnsub = null;
+function banerCarregar() {
     var db = banerRef();
     if (!db) { banerRenderLista(); return; }
-    try {
-        var docs = await db.collection(BANER_COLECAO).get().then(function (snap) {
-            var out = [];
-            if (snap && typeof snap.forEach === 'function') snap.forEach(function (d) { out.push(Object.assign({ _id: d.id }, d.data() || {})); });
-            return out;
-        });
+    /* Uma unica inscricao: o FarnDB avisa quando a colecao chega do servidor
+       e a cada mudanca. Assim o banner aparece/atualiza sem precisar
+       recarregar a pagina uma segunda vez. */
+    if (banerUnsub) return;
+    function aplicar(snap) {
+        var docs = [];
+        if (snap && typeof snap.forEach === 'function') snap.forEach(function (d) { docs.push(Object.assign({ _id: d.id }, d.data() || {})); });
         banerLista = (docs || []).sort(function (a, b) { return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
         banerRenderLista();
         banerMontarPublicos();
+    }
+    try {
+        banerUnsub = db.collection(BANER_COLECAO).onSnapshot(aplicar, function (e) {
+            console.error('Erro ao acompanhar banners:', e);
+            banerRenderLista();
+        });
     } catch (e) {
         console.error('Erro ao carregar banners:', e);
         banerRenderLista();
