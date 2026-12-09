@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'farn-v247';
+﻿const CACHE_NAME = 'farn-v249';
 const OFFLINE_URLS = [
     './',
     './index.html',
@@ -12,6 +12,7 @@ const OFFLINE_URLS = [
     './foto3x4-visualizar.js',
     './cadastro-cursos-nucleo.js',
     './cadastro-cursos.js',
+    './baner-dinamico.js',
     './coordenacao.js',
     './apontamentos-adm.js',
     './estatistica.js',

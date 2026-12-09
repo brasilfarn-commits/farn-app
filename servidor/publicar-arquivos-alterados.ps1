@@ -21,6 +21,7 @@ $arquivos = @(
     'app.js',
     'atelie.html',
     'cadastro-cursos.js',
+    'baner-dinamico.js',
     'certificados.js',
     'configurar-servidor.html',
     'consultar-regularidade.html',

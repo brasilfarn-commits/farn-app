@@ -1376,6 +1376,7 @@ function applyUserPermissions() {
         'admin-noticias': p.includes('noticias') || isGeral,
         'admin-galeria': p.includes('galeria') || isGeral,
         'admin-atelie': isGeral,
+        'admin-baner': p.includes('config') || p.includes('noticias') || isGeral,
         'admin-avaliacao': p.includes('avaliacao') || isGeral,
         'admin-criar-avaliacao': p.includes('avaliacao') || isGeral,
         'admin-whatfarn': isGeral,

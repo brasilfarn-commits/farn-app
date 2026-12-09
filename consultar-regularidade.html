@@ -298,6 +298,106 @@
             line-height: 1.6;
         }
         .cr-alert i { color: #f87171; margin-right: 6px; }
+
+        /* REGULARIDADE POR CURSO (pai + vinculados) */
+        .cr-regularidade { margin-top: 20px; }
+        .cr-overall {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 18px 16px;
+            border-radius: 14px;
+            font-size: clamp(30px, 7vw, 46px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: center;
+            border: 2px solid transparent;
+        }
+        .cr-overall.ok {
+            background: rgba(22,163,74,.20);
+            border-color: rgba(74,222,128,.70);
+            color: #86efac;
+            box-shadow: 0 0 0 1px rgba(74,222,128,.15), inset 0 0 24px rgba(22,163,74,.14);
+        }
+        .cr-overall.bad {
+            background: rgba(220,38,38,.22);
+            border-color: rgba(248,113,113,.80);
+            color: #fca5a5;
+            box-shadow: 0 0 0 1px rgba(248,113,113,.15), inset 0 0 24px rgba(220,38,38,.16);
+        }
+        .cr-overall small {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            text-transform: none;
+            color: #dfe9e2;
+            margin-top: 2px;
+        }
+        .cr-cursos {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .cr-course {
+            border: 1px solid rgba(255,255,255,.14);
+            background: rgba(255,255,255,.05);
+            border-radius: 12px;
+            padding: 13px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 16px;
+        }
+        .cr-course.expired {
+            border-color: rgba(248,113,113,.65);
+            background: rgba(220,38,38,.12);
+        }
+        .cr-course-info { flex: 1 1 220px; min-width: 0; }
+        .cr-course-name {
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1.35;
+            color: #fff;
+            word-break: break-word;
+        }
+        .cr-course.expired .cr-course-name {
+            color: #fca5a5;
+            font-size: clamp(19px, 4vw, 26px);
+            line-height: 1.25;
+        }
+        .cr-course-kind {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: #9fb4c9;
+            margin-top: 3px;
+        }
+        .cr-course-valid {
+            flex: 1 1 100%;
+            font-size: 12.5px;
+            color: #cfd9d2;
+        }
+        .cr-course-valid strong { color: #fff; }
+        .cr-course-status {
+            flex: 0 0 auto;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .cr-course-status.ok { color: #86efac; }
+        .cr-course-status.bad {
+            color: #fca5a5;
+            font-size: clamp(18px, 3.6vw, 24px);
+        }
         .cr-foot {
             margin-top: 26px;
             text-align: center;
@@ -375,6 +475,11 @@
                     </div>
                 </div>
             </div>
+
+            <div class="cr-regularidade" id="cr-regularidade" style="display:none">
+                <div class="cr-overall" id="cr-overall"></div>
+                <div class="cr-cursos" id="cr-cursos"></div>
+            </div>
         </div>
     </section>
 
@@ -385,6 +490,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="farn-db.js?v=22"></script>
+<script src="farn-arquivo.js?v=1"></script>
+<script src="baner-dinamico.js?v=1"></script>
 <script src="foto3x4-visualizar.js?v=1"></script>
 <script>
     var firebaseConfig = {
@@ -420,13 +527,63 @@
             deUrl = u.searchParams.get('cred') || u.searchParams.get('credencial') || u.searchParams.get('matricula') || '';
         } catch (e) {}
         if (deUrl) t = deUrl;
-        var m = t.toUpperCase().match(/BCBA[0-9]{6,}/);
+        var m = t.toUpperCase().match(/(?:BCBA[0-9]{6,}|CRD\.[A-Z0-9-]+\.[A-Z0-9]+)/);
         if (m) return m[0];
         return t.toUpperCase().replace(/\s+/g, '');
     }
 
     function crNormalizar(v) {
         return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function crSoDigitos(v) {
+        return String(v == null ? '' : v).replace(/\D/g, '');
+    }
+
+    /* Monta todas as formas de comparar a credencial digitada/lida no QR:
+       com pontuacao, sem pontuacao, maiuscula etc. */
+    function crAlvos(cred) {
+        var base = String(cred || '').trim();
+        var mapa = {};
+        [base, base.toUpperCase(), base.replace(/[^A-Za-z0-9]/g, '')].forEach(function (v) {
+            var n = crNormalizar(v);
+            if (n) mapa[n] = true;
+        });
+        return mapa;
+    }
+
+    function crDocCombina(d, alvos) {
+        var campos = ['credencial', 'matricula', 'qrCode'];
+        for (var i = 0; i < campos.length; i++) {
+            var n = crNormalizar(d[campos[i]]);
+            if (n && alvos[n]) return true;
+        }
+        var cpf = crSoDigitos(d.cpf);
+        if (cpf.length === 11 && alvos[cpf]) return true;
+        return false;
+    }
+
+    function crEhFormado(d) {
+        var tipo = String(d.tipoPessoa || '').toUpperCase();
+        var status = String(d.status || '').toLowerCase();
+        return tipo === 'F' || !!d.formadoEm || !!d.credencial
+            || status === 'formado' || status.indexOf('formado') >= 0;
+    }
+
+    function crDataValidade(v) {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return null;
+        var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 23, 59, 59);
+        m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59);
+        var d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function crDataBr(d) {
+        if (!(d instanceof Date) || isNaN(d.getTime())) return '';
+        return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
     }
 
     function crFeedback(tipo, html) {
@@ -445,45 +602,196 @@
         crFeedback('error', '<strong>Infelizmente não é possível ler os dados da credencial ou QR Code informado.</strong><br>Verifique as informações e tente novamente.');
     }
 
+    /* Procura a pessoa no cadastro geral (candidatos) apenas se ela nao for
+       encontrada nos individuos dos cursos. */
+    async function crBuscarCandidato(alvos) {
+        try {
+            var snap = await dbFirestore.collection('candidatos').get();
+            var achado = null;
+            snap.forEach(function (doc) {
+                if (achado) return;
+                var d = doc.data() || {};
+                if (!crEhFormado(d) || !crDocCombina(d, alvos)) return;
+                d.__id = doc.id;
+                d.__origem = 'candidatos';
+                achado = d;
+            });
+            return achado;
+        } catch (e) {
+            console.warn('Consulta: falha ao ler candidatos', e);
+            return null;
+        }
+    }
+
+    /* Monta a lista completa de cursos do individuo (curso pai + vinculados)
+       com a validade de cada certificado. A validade fica espelhada no
+       documento do curso (validadeCertificado), evitando baixar as imagens
+       pesadas dos certificados nesta pagina publica. */
     async function crBuscar(cred) {
-        var alvo = String(cred || '').trim();
-        if (!alvo) return null;
-        var tentativas = [alvo, alvo.toUpperCase(), crNormalizar(alvo)];
-        var vistos = {};
-        var campos = ['credencial', 'matricula'];
-        for (var f = 0; f < campos.length; f++) {
-            for (var i = 0; i < tentativas.length; i++) {
-                var v = tentativas[i];
-                if (!v || vistos[campos[f] + '|' + v]) continue;
-                vistos[campos[f] + '|' + v] = 1;
-                var snap = await dbFirestore.collection('candidatos').where(campos[f], '==', v).limit(5).get();
-                var achado = null;
-                snap.forEach(function (doc) {
-                    if (achado) return;
-                    var d = doc.data() || {};
-                    // So considera quem esta na lista de formados do administrador.
-                    var ehFormado = String(d.tipoPessoa || '') === 'F' || !!d.formadoEm || !!d.credencial;
-                    if (ehFormado) { d.__id = doc.id; achado = d; }
-                });
-                if (achado) return achado;
+        var alvos = crAlvos(cred);
+        if (!Object.keys(alvos).length) return null;
+
+        var cursosBase = [];
+        try {
+            var snapCursos = await dbFirestore.collection('cursosCadastro').get();
+            snapCursos.forEach(function (doc) {
+                var d = doc.data() || {};
+                if (d.excluidoEm || d.deletadoEm) return;
+                cursosBase.push({ id: doc.id, data: d });
+            });
+        } catch (e) {
+            console.warn('Consulta: falha ao ler cursos', e);
+        }
+
+        var listas = await Promise.all(cursosBase.map(function (curso) {
+            return dbFirestore.collection('cursosCadastro').doc(curso.id)
+                .collection('individuos').get()
+                .then(function (snap) {
+                    var arr = [];
+                    snap.forEach(function (doc) {
+                        var d = doc.data() || {};
+                        d.__id = doc.id;
+                        arr.push(d);
+                    });
+                    return arr;
+                })
+                .catch(function () { return []; });
+        }));
+
+        var pessoa = null;
+
+        /* 1) Credencial/matricula/CPF dentro dos cursos (fonte mais atual). */
+        for (var c = 0; c < listas.length && !pessoa; c++) {
+            for (var i = 0; i < listas[c].length; i++) {
+                if (crEhFormado(listas[c][i]) && crDocCombina(listas[c][i], alvos)) {
+                    pessoa = listas[c][i];
+                    pessoa.__origem = 'curso';
+                    break;
+                }
             }
         }
-        return null;
+
+        /* 2) Cadastro geral (caso antigo, sem vinculo com um curso atual). */
+        if (!pessoa) pessoa = await crBuscarCandidato(alvos);
+        if (!pessoa) return null;
+
+        var cpfAlvo = crSoDigitos(pessoa.cpf);
+        var porId = {};
+        var basePorId = {};
+
+        cursosBase.forEach(function (curso) { basePorId[curso.id] = curso.data; });
+
+        function adicionar(id, individuo) {
+            if (!id || !basePorId[id]) return;
+            if (!porId[id]) {
+                porId[id] = {
+                    id: id,
+                    nome: String(basePorId[id].nome || ('Curso ' + id)).trim(),
+                    paiId: String(basePorId[id].cursoPaiId || '').trim(),
+                    paiNome: String(basePorId[id].cursoPaiNome || '').trim(),
+                    status: String(basePorId[id].status || '').trim(),
+                    validade: String(basePorId[id].validadeCertificado || '').trim(),
+                    individuo: individuo || null
+                };
+            } else if (individuo && !porId[id].individuo) {
+                porId[id].individuo = individuo;
+            }
+        }
+
+        /* 3) Todos os cursos em que o CPF aparece. */
+        if (cpfAlvo) {
+            cursosBase.forEach(function (curso, idx) {
+                var lista = listas[idx] || [];
+                for (var i = 0; i < lista.length; i++) {
+                    if (crSoDigitos(lista[i].cpf) === cpfAlvo) {
+                        adicionar(curso.id, lista[i]);
+                        break;
+                    }
+                }
+            });
+        }
+
+        /* 4) Completa com os cursos que o proprio cadastro aponta. */
+        var fontes = [pessoa];
+        Object.keys(porId).forEach(function (id) {
+            if (porId[id].individuo) fontes.push(porId[id].individuo);
+        });
+        fontes.forEach(function (d) {
+            var ids = d.cursosParticipaIds;
+            if (Array.isArray(ids)) ids = ids.join(' ');
+            String(ids || '').split(/[\s,;]+/).forEach(function (id) {
+                id = String(id || '').trim();
+                if (id && basePorId[id]) adicionar(id, null);
+            });
+        });
+
+        /* 5) Se ainda nao houver curso, usa a credencial encontrada. */
+        if (!Object.keys(porId).length) {
+            cursosBase.forEach(function (curso, idx) {
+                var lista = listas[idx] || [];
+                for (var i = 0; i < lista.length; i++) {
+                    if (crEhFormado(lista[i]) && crDocCombina(lista[i], alvos)) {
+                        adicionar(curso.id, lista[i]);
+                        break;
+                    }
+                }
+            });
+        }
+
+        /* 6) Curso vinculado sempre exibe tambem o curso pai. */
+        Object.keys(porId).forEach(function (id) {
+            var c = porId[id];
+            if (c.paiId && !porId[c.paiId]) adicionar(c.paiId, null);
+        });
+
+        var hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        var cursos = Object.keys(porId).map(function (id) {
+            var c = porId[id];
+            var validade = String(c.validade || '').trim();
+            var data = crDataValidade(validade);
+            var vencido = !!(data && data.getTime() < hoje.getTime());
+            var texto;
+            if (!validade) texto = 'sem prazo de validade definido';
+            else if (data) texto = (vencido ? 'venceu em ' : 'válido até ') + crDataBr(data);
+            else texto = validade;
+            return {
+                nome: c.nome,
+                paiId: c.paiId,
+                paiNome: c.paiNome,
+                vencido: vencido,
+                validadeTexto: texto
+            };
+        });
+
+        cursos.sort(function (a, b) {
+            var pa = a.paiId ? 1 : 0;
+            var pb = b.paiId ? 1 : 0;
+            if (pa !== pb) return pa - pb;
+            return a.nome.localeCompare(b.nome, 'pt-BR');
+        });
+
+        return { pessoa: pessoa, cursos: cursos };
     }
 
     function crStatusRegular(d) {
         var s = String(d.status || '').trim().toLowerCase();
         if (!s) return false;
-        if (s === 'ativo' || s === 'regular' || s === 'regular ativo') return true;
-        if (s.indexOf('irregular') >= 0 || s.indexOf('inativo') >= 0 || s.indexOf('suspens') >= 0 || s.indexOf('cancel') >= 0) return false;
+        if (s === 'ativo' || s === 'regular' || s === 'regular ativo' || s === 'formado' || s === 'concluido' || s === 'concluído') return true;
+        if (s.indexOf('irregular') >= 0 || s.indexOf('inativo') >= 0 || s.indexOf('suspens') >= 0 || s.indexOf('cancel') >= 0 || s.indexOf('rejeit') >= 0 || s.indexOf('baixa') >= 0) return false;
         return s === 'ativo';
     }
 
     function crFoto(d) {
-        return d.photoDataUrl || d.foto || d.fotoUrl || d.photoURL || '';
+        return d.foto3x4 || d.fotoBase64 || d.photoDataUrl || d.foto || d.fotoUrl || d.photoURL || '';
     }
 
-    function crMostrarPessoa(d, regular, cred) {
+    function crMostrarPessoa(res, cred) {
+        var d = res.pessoa || {};
+        var cursos = res.cursos || [];
+        var vencidos = cursos.filter(function (c) { return c.vencido; });
+        var regular = cursos.length ? !vencidos.length : crStatusRegular(d);
+
         crLimparResultado();
         var fb = document.getElementById('cr-feedback');
         if (fb) { fb.className = 'cr-feedback'; fb.innerHTML = ''; }
@@ -509,14 +817,55 @@
 
         if (regular) {
             badge.className = 'cr-badge ok';
-            badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Status regular ativo';
-            msg.innerHTML = 'O indivíduo <strong>' + crEsc(nome) + '</strong>, credencial <strong>' + crEsc(credencial) + '</strong>, faz parte do corpo de cadastrados e formados de nossa instituição e está com <strong>status regular ativo</strong>.';
+            badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cadastro regular';
+            msg.innerHTML = 'O indivíduo <strong>' + crEsc(nome) + '</strong>, credencial <strong>' + crEsc(credencial) + '</strong>, faz parte do corpo de cadastrados e formados de nossa instituição'
+                + (cursos.length ? ' e possui <strong>' + cursos.length + ' curso(s)</strong> com validade em dia.' : ' e está com <strong>status regular ativo</strong>.');
             alerta.style.display = 'none';
         } else {
             badge.className = 'cr-badge bad';
-            badge.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Status irregular';
-            msg.innerHTML = 'O indivíduo <strong>' + crEsc(nome) + '</strong>, credencial <strong>' + crEsc(credencial) + '</strong>, faz parte do corpo de cadastrados e formados de nossa instituição, porém está com <strong>status irregular</strong>.';
+            badge.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Cadastro a regularizar';
+            msg.innerHTML = 'O indivíduo <strong>' + crEsc(nome) + '</strong>, credencial <strong>' + crEsc(credencial) + '</strong>, faz parte do corpo de cadastrados e formados de nossa instituição'
+                + (vencidos.length
+                    ? ', porém possui <strong>' + vencidos.length + ' curso(s)</strong> com validade vencida.'
+                    : ', porém está com <strong>status irregular</strong>.');
             alerta.style.display = 'block';
+        }
+
+        var box = document.getElementById('cr-regularidade');
+        var overall = document.getElementById('cr-overall');
+        var lista = document.getElementById('cr-cursos');
+
+        if (box && overall) {
+            box.style.display = 'block';
+            if (regular) {
+                overall.className = 'cr-overall ok';
+                overall.innerHTML = 'REGULAR<small>' + (cursos.length
+                    ? 'Todos os cursos estão dentro do prazo de validade.'
+                    : 'Cadastro regular na instituição.') + '</small>';
+            } else {
+                overall.className = 'cr-overall bad';
+                overall.innerHTML = 'A REGULARIZAR<small>' + (vencidos.length
+                    ? vencidos.length + ' curso(s) com validade vencida. Procure a administração.'
+                    : 'O cadastro precisa ser regularizado junto à administração.') + '</small>';
+            }
+        }
+
+        if (lista) {
+            lista.innerHTML = cursos.map(function (c) {
+                var kind = c.paiId
+                    ? ('Curso vinculado' + (c.paiNome ? ' a ' + c.paiNome : ''))
+                    : 'Curso principal';
+                return '<div class="cr-course' + (c.vencido ? ' expired' : '') + '">'
+                    + '<div class="cr-course-info">'
+                    + '<div class="cr-course-name">' + crEsc(c.nome) + '</div>'
+                    + '<div class="cr-course-kind">' + crEsc(kind) + '</div>'
+                    + '</div>'
+                    + '<div class="cr-course-status ' + (c.vencido ? 'bad' : 'ok') + '">'
+                    + (c.vencido ? 'A regularizar' : 'Regular')
+                    + '</div>'
+                    + '<div class="cr-course-valid">Validade: <strong>' + crEsc(c.validadeTexto) + '</strong></div>'
+                    + '</div>';
+            }).join('');
         }
 
         document.getElementById('cr-result').classList.add('show');
@@ -540,11 +889,11 @@
         crFeedback('info', '<i class="fa-solid fa-spinner fa-spin"></i> Consultando o cadastro...');
 
         try {
-            var d = await crBuscar(cred);
-            if (!d) {
+            var res = await crBuscar(cred);
+            if (!res || !res.pessoa) {
                 crErroLeitura();
             } else {
-                crMostrarPessoa(d, crStatusRegular(d), cred);
+                crMostrarPessoa(res, cred);
             }
         } catch (e) {
             console.error('Erro na consulta de regularidade:', e);

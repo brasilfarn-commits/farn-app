@@ -4407,14 +4407,46 @@ async function ccSalvarCertificado() {
         var verso = await ccCertLerImagem('cc-cert-verso');
         if (frente) await refSalvo.update({ frente: frente });
         if (verso) await refSalvo.update({ verso: verso });
+        await ccSincronizarValidadeCurso();
         ccFecharFormCert(); ccInitCertificados();
     } catch (e) {
         alert('Erro ao salvar certificado: ' + e.message);
     }
 }
+/* Guarda no documento do curso a validade do certificado principal.
+   A pagina publica de Consultar Regularidade le esse campo para mostrar a
+   validade sem baixar as imagens pesadas dos certificados. */
+function ccCertificadoPrincipal(lista) {
+    var ativos = (lista || []).filter(function (c) { return c && c.ativo !== false; });
+    if (!ativos.length) return null;
+    ativos.sort(function (a, b) {
+        return String(b.atualizadoEm || b.criadoEm || '').localeCompare(String(a.atualizadoEm || a.criadoEm || ''));
+    });
+    return ativos[0];
+}
+async function ccSincronizarValidadeCurso() {
+    if (!ccAtual || !ccAtual._id || !ccDb()) return;
+    try {
+        var snap = await ccRef('certificados').get();
+        var lista = [];
+        snap.forEach(function (d) { lista.push(Object.assign({ _id: d.id }, d.data() || {})); });
+        var c = ccCertificadoPrincipal(lista);
+        await ccDb().collection(CC_COLECAO).doc(ccAtual._id).update({
+            validadeCertificado: c ? String(c.validade || '').trim() : '',
+            certificadoNome: c ? String(c.nome || '').trim() : '',
+            certificadoAtualizadoEm: c ? String(c.atualizadoEm || c.criadoEm || '') : ''
+        });
+    } catch (e) {
+        console.warn('Falha ao sincronizar a validade do curso:', e);
+    }
+}
 async function ccExcluirCertificado(id) {
     if (!confirm('Excluir este certificado?')) return;
-    try { await ccRef('certificados', id).delete(); ccInitCertificados(); } catch (e) { alert(e.message); }
+    try {
+        await ccRef('certificados', id).delete();
+        await ccSincronizarValidadeCurso();
+        ccInitCertificados();
+    } catch (e) { alert(e.message); }
 }
 async function ccVerCertificado(id) {
     var c = ccCertsCache.find(function (x) { return x._id === id; }); if (!c) return;
