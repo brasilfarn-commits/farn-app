@@ -13,7 +13,7 @@ var CC_BACKUP_KEY = 'farn_cursos_backup_local';
 function ccSalvarBackupLocal() {
     try {
         var dados = (ccCursos || []).map(function (c) {
-            return { _id: c._id, nome: c.nome, icone: c.icone || '', iconeUrl: c.iconeUrl || '', apostilaUrl: c.apostilaUrl || '', apostilaPdfUrl: c.apostilaPdfUrl || '', criadoEm: c.criadoEm || '' };
+            return { _id: c._id, nome: c.nome, icone: c.icone || '', iconeUrl: c.iconeUrl || '', apostilaUrl: c.apostilaUrl || '', apostilaPdfUrl: c.apostilaPdfUrl || '', criadoEm: c.criadoEm || '', cursoPaiId: c.cursoPaiId || '', cursoPaiNome: c.cursoPaiNome || '' };
         });
         localStorage.setItem(CC_BACKUP_KEY, JSON.stringify({ salvoEm: new Date().toISOString(), cursos: dados }));
     } catch (e) { console.warn('Nao foi possivel salvar backup local dos cursos:', e); }
@@ -26,6 +26,7 @@ var ccCursos = [];
 var ccAtual = null;          // { id, nome, icone, ... }
 var ccAba = 'geral';
 var ccEditandoCursoId = null;
+var ccVinculoPaiId = null;   // curso pai quando o formulario cria/edita um curso V
 var ccEditandoAvId = null;
 var ccQuestoesTemp = [];
 var ccIndFormaAtiva = false;
@@ -158,6 +159,20 @@ function ccInicializar() {
         });
         if (ccCursos.length) ccSalvarBackupLocal();
         ccRenderLista();
+        /* Mantem o curso aberto em sincronia com a lista e atualiza a guia
+           Curso Vinculado quando o curso pai esta aberto. */
+        if (ccAtual) {
+            var atual = ccCursos.find(function (c) { return String(c._id) === String(ccAtual._id); });
+            if (atual) {
+                Object.assign(ccAtual, atual);
+                ccRenderVinculoWorkspace();
+                if (ccAba === 'vinculado') ccRenderVinculados();
+            } else {
+                var paiAnterior = ccAtual.cursoPaiId;
+                if (paiAnterior && ccCursos.some(function (c) { return String(c._id) === String(paiAnterior); })) ccAbrirCurso(paiAnterior);
+                else ccMostrarWorkspace(false);
+            }
+        }
     }, function (e) {
         console.error('Erro ao listar cursos:', e);
         var lb = document.getElementById('cc-lista');
@@ -170,14 +185,17 @@ function ccInicializar() {
 function ccRenderLista() {
     var box = document.getElementById('cc-lista');
     if (!box) return;
-    if (!ccCursos.length) {
+    /* Cursos V (vinculados) aparecem somente dentro da guia Curso Vinculado
+       do curso pai, nunca na lista principal. */
+    var lista = (ccCursos || []).filter(function (c) { return !c.cursoPaiId; });
+    if (!lista.length) {
         box.innerHTML = '<div style="text-align:center;padding:42px;color:#64748b">'
             + '<i class="fa-solid fa-book-open" style="font-size:42px;color:#cbd5e1;display:block;margin-bottom:12px"></i>'
             + 'Nenhum curso cadastrado. Clique em <b>Criar novo curso</b> para comecar.</div>';
         return;
     }
     box.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px">'
-        + ccCursos.map(function (c) {
+        + lista.map(function (c) {
             var status = (c.status === 'Concluido') ? 'Concluido' : 'Em Andamento';
             var cor = status === 'Concluido' ? '#2563eb' : '#16a34a';
             return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#fff;display:flex;gap:12px;align-items:center">'
@@ -232,6 +250,7 @@ async function ccRestaurarCursosLocal() {
                 criadoEm: c.criadoEm || new Date().toISOString(),
                 restauradoEm: new Date().toISOString()
             };
+            if (c.cursoPaiId) { dados.cursoPaiId = c.cursoPaiId; dados.cursoPaiNome = c.cursoPaiNome || ''; }
             await dbFirestore.collection(CC_COLECAO).doc(c._id).set(dados);
         }
         alert(faltando.length + ' curso(s) restaurado(s). Recarregue a lista.');
@@ -247,7 +266,9 @@ function ccMostrarWorkspace(mostrar) {
        aba do curso (pre-inscricao ou individuos). */
     if (!mostrar && ccPreFormaAtiva) ccPreVoltarForm();
     if (!mostrar && ccIndFormaAtiva) ccIndVoltarForm();
-    if (!mostrar) { ccAtual = null; ccEditandoCursoId = null; }
+    if (!mostrar) { ccAtual = null; ccEditandoCursoId = null; ccVinculoPaiId = null; }
+    var vinculo = document.getElementById('cc-workspace-vinculo');
+    if (!mostrar && vinculo) { vinculo.style.display = 'none'; vinculo.innerHTML = ''; }
     if (lista) lista.style.display = mostrar ? 'none' : '';
     if (ws) ws.style.display = mostrar ? '' : 'none';
     if (btnNovo) btnNovo.style.display = mostrar ? 'none' : '';
@@ -348,7 +369,7 @@ function ccDocenteIdDoSelect(id) {
     return sel.options[sel.selectedIndex].getAttribute('data-id') || '';
 }
 
-function ccAbrirFormCurso(id) {
+function ccAbrirFormCurso(id, paiId) {
     ccEditandoCursoId = id || null;
     window._ccIconeDataUrl = null;
     window._ccApostilaDataUrl = null;
@@ -356,7 +377,11 @@ function ccAbrirFormCurso(id) {
     var nome = document.getElementById('cc-curso-nome');
     var prev = document.getElementById('cc-curso-icone-preview');
     var curso = id ? ccCursos.find(function (c) { return c._id === id; }) : null;
-    if (titulo) titulo.textContent = curso ? 'Editar curso' : 'Criar novo curso';
+    ccVinculoPaiId = curso ? (curso.cursoPaiId || null) : (paiId || null);
+    if (titulo) {
+        if (curso) titulo.textContent = ccVinculoPaiId ? 'Editar curso vinculado' : 'Editar curso';
+        else titulo.textContent = ccVinculoPaiId ? 'Criar novo curso V' : 'Criar novo curso';
+    }
     if (nome) nome.value = curso ? (curso.nome || '') : '';
     ccCarregarDocentesResponsavel(curso);
     if (prev) prev.innerHTML = curso && (curso.iconeUrl || curso.icone)
@@ -375,6 +400,7 @@ function ccAbrirFormCurso(id) {
 function ccFecharFormCurso() {
     var modal = document.getElementById('cc-modal-curso'); if (modal) modal.classList.add('hidden');
     ccEditandoCursoId = null;
+    ccVinculoPaiId = null;
 }
 
 /* APOSTILA: PDF anexado (dataURL) ou link externo. */
@@ -423,6 +449,13 @@ async function ccSalvarCurso() {
     dados.docenteResponsavelNome = opDoc && dados.docenteResponsavelId ? (opDoc.getAttribute('data-nome') || opDoc.textContent.split(' — ')[0]) : '';
     dados.docenteResponsavelMatricula = opDoc && dados.docenteResponsavelId ? (opDoc.getAttribute('data-matricula') || '') : '';
     dados.apostilaUrl = ((document.getElementById('cc-curso-apostila-url') || {}).value || '').trim();
+    /* Curso V: mesmo curso completo, porem registrado como vinculado ao curso
+       que estava aberto. A lista principal ignora quem tem cursoPaiId. */
+    if (ccVinculoPaiId) {
+        var pai = ccCursos.find(function (c) { return String(c._id) === String(ccVinculoPaiId); });
+        dados.cursoPaiId = String(ccVinculoPaiId);
+        dados.cursoPaiNome = pai ? (pai.nome || '') : '';
+    }
     var novoRef = ccEditandoCursoId ? null : ccDb().collection(CC_COLECAO).doc();
     var cursoId = ccEditandoCursoId || (novoRef && novoRef.id);
     try {
@@ -445,27 +478,140 @@ async function ccSalvarCurso() {
         }
         window._ccIconeDataUrl = null;
         window._ccApostilaDataUrl = null;
+        ccVinculoPaiId = null;
         ccFecharFormCurso();
     } catch (e) { alert('Erro ao salvar curso: ' + e.message); }
 }
 
+async function ccExcluirCursoDados(id) {
+    var base = ccDb().collection(CC_COLECAO).doc(id);
+    var subs = [
+        'projetos','turmas','preInscricoes','linksPreInscricao',
+        'individuos','disciplinas','aulas','apontamentos','presencas','inicios',
+        'avaliacoes','respostas','fichaAvaliacoes','certificados'
+    ];
+    for (var s = 0; s < subs.length; s++) {
+        var snap = await base.collection(subs[s]).get();
+        var batch = ccDb().batch(); var n = 0;
+        snap.forEach(function (d) { batch.delete(d.ref); n++; });
+        if (n) await batch.commit();
+    }
+    await base.delete();
+}
+
+/* Exclui o curso e todos os cursos V que estiverem abaixo dele. */
+async function ccExcluirCursoRecursivo(id) {
+    var filhos = (ccCursos || []).filter(function (c) { return String(c.cursoPaiId || '') === String(id); });
+    for (var i = 0; i < filhos.length; i++) await ccExcluirCursoRecursivo(filhos[i]._id);
+    await ccExcluirCursoDados(id);
+}
+
+function ccContarCursosVinculados(id) {
+    var total = 0;
+    (ccCursos || []).forEach(function (c) {
+        if (String(c.cursoPaiId || '') === String(id)) total += 1 + ccContarCursosVinculados(c._id);
+    });
+    return total;
+}
+
 async function ccExcluirCurso(id) {
-    if (!confirm('Excluir este curso e TODOS os seus dados (projetos, turmas, inscrições, indivíduos, avaliações, fichas e certificados)?')) return;
+    var qtd = ccContarCursosVinculados(id);
+    var msg = 'Excluir este curso e TODOS os seus dados (projetos, turmas, inscrições, indivíduos, avaliações, fichas e certificados)?';
+    if (qtd) msg += '\n\nAtenção: ' + qtd + ' curso(s) vinculado(s) também serão excluídos.';
+    if (!confirm(msg)) return;
     try {
-        var base = ccDb().collection(CC_COLECAO).doc(id);
-        var subs = [
-            'projetos','turmas','preInscricoes','linksPreInscricao',
-            'individuos','disciplinas','aulas','apontamentos','presencas','inicios',
-            'avaliacoes','respostas','fichaAvaliacoes','certificados'
-        ];
-        for (var s = 0; s < subs.length; s++) {
-            var snap = await base.collection(subs[s]).get();
-            var batch = ccDb().batch(); var n = 0;
-            snap.forEach(function (d) { batch.delete(d.ref); n++; });
-            if (n) await batch.commit();
-        }
-        await base.delete();
+        await ccExcluirCursoRecursivo(id);
     } catch (e) { alert('Erro ao excluir curso: ' + e.message); }
+}
+
+/* Acoes da guia Curso Vinculado. */
+function ccCursosVinculados() {
+    if (!ccAtual) return [];
+    return (ccCursos || []).filter(function (c) {
+        return String(c.cursoPaiId || '') === String(ccAtual._id);
+    }).sort(function (a, b) {
+        return String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''));
+    });
+}
+
+function ccAbrirFormCursoVinculado() {
+    if (!ccAtual) { alert('Abra um curso antes de criar um curso V.'); return; }
+    ccAbrirFormCurso(null, ccAtual._id);
+}
+
+async function ccExcluirCursoVinculado(id) {
+    var c = (ccCursos || []).find(function (x) { return String(x._id) === String(id); });
+    if (!c) { alert('Curso vinculado não encontrado.'); return; }
+    var qtd = ccContarCursosVinculados(id);
+    var msg = 'Excluir o curso vinculado "' + (c.nome || '') + '" e TODOS os seus dados?';
+    if (qtd) msg += '\n\nAtenção: ' + qtd + ' curso(s) vinculado(s) dentro dele também serão excluídos.';
+    if (!confirm(msg)) return;
+    var pai = c.cursoPaiId || '';
+    try {
+        await ccExcluirCursoRecursivo(id);
+        if (ccAtual && String(ccAtual._id) === String(id)) {
+            if (pai) ccAbrirCurso(pai); else ccMostrarWorkspace(false);
+        }
+    } catch (e) { alert('Erro ao excluir curso vinculado: ' + e.message); }
+}
+
+function ccRenderVinculados() {
+    var box = document.getElementById('cc-vinculados-lista');
+    if (!box || !ccAtual) return;
+    var nomePai = document.getElementById('cc-vinculado-pai-nome');
+    if (nomePai) nomePai.textContent = ccAtual.nome || '';
+    var lista = ccCursosVinculados();
+    var count = document.getElementById('cc-vinculados-count');
+    if (count) count.textContent = String(lista.length);
+    if (!lista.length) {
+        box.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b">'
+            + '<i class="fa-solid fa-layer-group" style="font-size:36px;color:#c7d2fe;display:block;margin-bottom:10px"></i>'
+            + 'Nenhum curso vinculado ainda. Clique em <b>Criar novo curso V</b> para adicionar.</div>';
+        return;
+    }
+    box.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px">'
+        + lista.map(function (c) {
+            var status = (c.status === 'Concluido') ? 'Concluído' : 'Em Andamento';
+            var cor = status === 'Concluído' ? '#2563eb' : '#16a34a';
+            return '<div style="border:1px solid #c7d2fe;border-radius:12px;padding:14px;background:#fff;display:flex;gap:12px;align-items:center">'
+                + '<div style="width:48px;height:48px;border-radius:12px;background:#eef2ff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">'
+                + ((c.iconeUrl || c.icone) ? '<img src="' + (c.iconeUrl || c.icone) + '" alt="Icone" style="width:100%;height:100%;object-fit:contain">'
+                           : '<i class="fa-solid fa-layer-group" style="color:#4f46e5;font-size:20px"></i>')
+                + '</div>'
+                + '<div style="flex:1;min-width:0">'
+                + '<div style="font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + ccEsc(c.nome) + '</div>'
+                + '<div style="font-size:11px;color:#64748b;margin-top:3px">'
+                + '<span style="font-weight:800;color:#4338ca">CURSO V</span>'
+                + (c.criadoEm ? ' · ' + new Date(c.criadoEm).toLocaleDateString('pt-BR') : '')
+                + (c.docenteResponsavelNome ? ' · <i class="fa-solid fa-chalkboard-user" style="color:#0d9488"></i> ' + ccEsc(c.docenteResponsavelNome) : '')
+                + '</div></div>'
+                + '<span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:8px;color:' + cor + ';background:' + (status === 'Concluído' ? '#dbeafe' : '#dcfce7') + '">' + status + '</span>'
+                + '<button class="btn-primary btn-sm" onclick="ccAbrirCurso(\'' + c._id + '\')" title="Abrir as mesmas guias e funções deste curso V"><i class="fa-solid fa-pen"></i> Editar</button>'
+                + '<button class="btn-danger btn-sm" onclick="ccExcluirCursoVinculado(\'' + c._id + '\')" title="Excluir curso vinculado"><i class="fa-solid fa-trash"></i></button>'
+                + '</div>';
+        }).join('') + '</div>';
+}
+
+function ccRenderVinculoWorkspace() {
+    var box = document.getElementById('cc-workspace-vinculo');
+    if (!box) return;
+    if (!ccAtual || !ccAtual.cursoPaiId) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    var pai = (ccCursos || []).find(function (c) { return String(c._id) === String(ccAtual.cursoPaiId); });
+    box.style.display = '';
+    if (!pai) {
+        box.innerHTML = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:9px;font-size:12px;color:#92400e">'
+            + '<i class="fa-solid fa-triangle-exclamation"></i> Curso pai não encontrado.'
+            + '<button class="btn-outline btn-sm" onclick="ccMostrarWorkspace(false)"><i class="fa-solid fa-arrow-left"></i> Voltar à lista</button></div>';
+        return;
+    }
+    box.innerHTML = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:9px;font-size:12px;color:#3730a3">'
+        + '<i class="fa-solid fa-layer-group"></i> Curso vinculado a <b>' + ccEsc(pai.nome) + '</b>'
+        + '<button class="btn-outline btn-sm" onclick="ccVoltarCursoPai()" style="margin-left:auto"><i class="fa-solid fa-arrow-up"></i> Voltar ao curso pai</button></div>';
+}
+
+function ccVoltarCursoPai() {
+    if (ccAtual && ccAtual.cursoPaiId) { ccAbrirCurso(ccAtual.cursoPaiId); return; }
+    ccMostrarWorkspace(false);
 }
 
 /* ============ ABRIR CURSO / ABAS ============ */
@@ -478,6 +624,7 @@ function ccAbrirCurso(id) {
     if (tit) tit.textContent = ccAtual.nome;
     var ic = document.getElementById('cc-workspace-icone');
     if (ic) ic.innerHTML = (ccAtual.iconeUrl || ccAtual.icone) ? '<img src="' + (ccAtual.iconeUrl || ccAtual.icone) + '" style="width:100%;height:100%;object-fit:contain">' : '<i class="fa-solid fa-book"></i>';
+    ccRenderVinculoWorkspace();
     ccSetAba('geral');
 }
 
@@ -1371,7 +1518,7 @@ function ccSetAba(aba) {
     ccAba = aba;
     if (aba !== 'preinscricao' && ccPreFormaAtiva) ccPreVoltarForm();
     if (aba !== 'individuos' && ccIndFormaAtiva) ccIndVoltarForm();
-    ['geral','avaliacao','disciplinas','individuos','projeto','preinscricao','apontamento','ficha','certificado','relatorios','secaoavaliacao'].forEach(function (a) {
+    ['geral','avaliacao','disciplinas','individuos','projeto','preinscricao','apontamento','ficha','certificado','relatorios','secaoavaliacao','vinculado'].forEach(function (a) {
         var el = document.getElementById('cc-tab-' + a);
         if (el) el.style.display = (a === aba) ? '' : 'none';
         var btn = document.getElementById('cc-aba-' + a);
@@ -1386,6 +1533,7 @@ function ccSetAba(aba) {
     if (aba === 'certificado') ccInitCertificados();
     if (aba === 'relatorios') ccInitRelatorios();
     if (aba === 'secaoavaliacao') ccInitAvaliacao();
+    if (aba === 'vinculado') ccRenderVinculados();
     if (aba === 'projeto' || aba === 'preinscricao') ccCarregarProjetosTurmas();
 }
 
