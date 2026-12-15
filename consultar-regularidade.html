@@ -431,19 +431,20 @@
 
 <main class="cr-main">
     <h1 class="cr-title"><i class="fa-solid fa-qrcode"></i> Consultar Regularidade</h1>
-    <p class="cr-sub">Digite a credencial do certificado ou use a câmera do navegador para ler o QR Code e conferir se o formado faz parte do corpo de cadastrados e formados da instituição.</p>
+    <p class="cr-sub">Digite a credencial do certificado ou o CPF do formado, ou use a câmera do navegador para ler o QR Code e conferir se faz parte do corpo de cadastrados e formados da instituição.</p>
 
     <section class="cr-card">
-        <label class="cr-label" for="cr-credencial">Credencial do certificado</label>
+        <label class="cr-label" for="cr-credencial">Credencial do certificado ou CPF</label>
         <div class="cr-field">
             <div class="cr-input-wrap">
                 <i class="fa-solid fa-id-card"></i>
-                <input id="cr-credencial" type="text" placeholder="Ex.: BCBA12345601012026" autocomplete="off" spellcheck="false">
+                <input id="cr-credencial" type="text" placeholder="Ex.: CRD.BA01.12345678901226 ou 000.000.000-00" autocomplete="off" spellcheck="false" oninput="crMascararEntrada(this)">
             </div>
             <button type="button" class="cr-btn cr-btn-primary" id="cr-consultar-btn" onclick="crConsultar()">
                 <i class="fa-solid fa-magnifying-glass"></i> Consultar
             </button>
         </div>
+        <div style="font-size:12px;color:#7790aa;margin-top:8px">Aceita credencial, matrícula, QR Code ou CPF (com ou sem pontuação).</div>
         <button type="button" class="cr-btn cr-btn-camera" id="cr-camera-btn" onclick="crAlternarCamera()">
             <i class="fa-solid fa-camera"></i> Ler QR Code com a câmera
         </button>
@@ -516,20 +517,43 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    /* Extrai a credencial do texto lido: aceita a credencial pura (BCBA...),
-       uma URL com ?cred=/?credencial=/?matricula= ou entao o texto integral. */
+    /* Extrai o termo da consulta: aceita credencial pura (BCBA.../CRD...),
+       CPF (com ou sem pontuacao), uma URL com ?cred=/?cpf=/?matricula=
+       ou entao o texto integral. */
     function crExtrairCredencial(texto) {
         var t = String(texto || '').trim();
         if (!t) return '';
         var deUrl = '';
         try {
             var u = new URL(t);
-            deUrl = u.searchParams.get('cred') || u.searchParams.get('credencial') || u.searchParams.get('matricula') || '';
+            deUrl = u.searchParams.get('cred') || u.searchParams.get('credencial')
+                || u.searchParams.get('matricula') || u.searchParams.get('cpf') || '';
         } catch (e) {}
         if (deUrl) t = deUrl;
         var m = t.toUpperCase().match(/(?:BCBA[0-9]{6,}|CRD\.[A-Z0-9-]+\.[A-Z0-9]+)/);
         if (m) return m[0];
         return t.toUpperCase().replace(/\s+/g, '');
+    }
+
+    /* verdadeiro quando a consulta foi feita por CPF (11 digitos, sem letras) */
+    function crEhCpf(v) {
+        var t = String(v || '').trim();
+        if (!t || /[A-Za-z]/.test(t)) return false;
+        return crSoDigitos(t).length === 11;
+    }
+
+    function crFormatarCpf(v) {
+        var d = crSoDigitos(v);
+        if (d.length !== 11) return String(v || '');
+        return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+    }
+
+    function crMascararEntrada(el) {
+        if (!el) return;
+        var bruto = String(el.value || '');
+        if (!bruto || !/^[\d.\-\s]+$/.test(bruto)) return;
+        var d = crSoDigitos(bruto);
+        if (d.length === 11) el.value = crFormatarCpf(d);
     }
 
     function crNormalizar(v) {
@@ -604,14 +628,14 @@
 
     /* Procura a pessoa no cadastro geral (candidatos) apenas se ela nao for
        encontrada nos individuos dos cursos. */
-    async function crBuscarCandidato(alvos) {
+    async function crBuscarCandidato(alvos, ehCpf) {
         try {
             var snap = await dbFirestore.collection('candidatos').get();
             var achado = null;
             snap.forEach(function (doc) {
                 if (achado) return;
                 var d = doc.data() || {};
-                if (!crEhFormado(d) || !crDocCombina(d, alvos)) return;
+                if (!(ehCpf || crEhFormado(d)) || !crDocCombina(d, alvos)) return;
                 d.__id = doc.id;
                 d.__origem = 'candidatos';
                 achado = d;
@@ -629,6 +653,7 @@
        pesadas dos certificados nesta pagina publica. */
     async function crBuscar(cred) {
         var alvos = crAlvos(cred);
+        var ehCpf = crEhCpf(cred);
         if (!Object.keys(alvos).length) return null;
 
         var cursosBase = [];
@@ -663,7 +688,7 @@
         /* 1) Credencial/matricula/CPF dentro dos cursos (fonte mais atual). */
         for (var c = 0; c < listas.length && !pessoa; c++) {
             for (var i = 0; i < listas[c].length; i++) {
-                if (crEhFormado(listas[c][i]) && crDocCombina(listas[c][i], alvos)) {
+                if ((ehCpf || crEhFormado(listas[c][i])) && crDocCombina(listas[c][i], alvos)) {
                     pessoa = listas[c][i];
                     pessoa.__origem = 'curso';
                     break;
@@ -672,7 +697,7 @@
         }
 
         /* 2) Cadastro geral (caso antigo, sem vinculo com um curso atual). */
-        if (!pessoa) pessoa = await crBuscarCandidato(alvos);
+        if (!pessoa) pessoa = await crBuscarCandidato(alvos, ehCpf);
         if (!pessoa) return null;
 
         var cpfAlvo = crSoDigitos(pessoa.cpf);
@@ -730,7 +755,7 @@
             cursosBase.forEach(function (curso, idx) {
                 var lista = listas[idx] || [];
                 for (var i = 0; i < lista.length; i++) {
-                    if (crEhFormado(lista[i]) && crDocCombina(lista[i], alvos)) {
+                    if ((ehCpf || crEhFormado(lista[i])) && crDocCombina(lista[i], alvos)) {
                         adicionar(curso.id, lista[i]);
                         break;
                     }
@@ -771,7 +796,7 @@
             return a.nome.localeCompare(b.nome, 'pt-BR');
         });
 
-        return { pessoa: pessoa, cursos: cursos };
+        return { pessoa: pessoa, cursos: cursos, ehCpf: ehCpf };
     }
 
     function crStatusRegular(d) {
@@ -797,7 +822,13 @@
         if (fb) { fb.className = 'cr-feedback'; fb.innerHTML = ''; }
 
         var nome = String(d.nome || d.nomeCompleto || '---').trim();
-        var credencial = String(d.credencial || d.matricula || cred || '---').trim();
+        var porCpf = !!(res && res.ehCpf) || crEhCpf(cred);
+        var credencial = String(d.credencial || d.matricula || '').trim();
+        if (porCpf && d.cpf) {
+            var cpfTxt = crSoDigitos(d.cpf).length === 11 ? crFormatarCpf(d.cpf) : String(d.cpf);
+            credencial = (credencial ? credencial + ' · ' : '') + 'CPF ' + cpfTxt;
+        }
+        if (!credencial) credencial = String(cred || '---').trim();
         var foto = crFoto(d);
 
         document.getElementById('cr-nome').textContent = nome;
@@ -914,7 +945,7 @@
         var btn = document.getElementById('cr-camera-btn');
         if (!caixa) return;
         if (typeof Html5Qrcode === 'undefined') {
-            crFeedback('error', '<strong>Não foi possível carregar o leitor de QR Code.</strong><br>Digite a credencial para consultar.');
+            crFeedback('error', '<strong>Não foi possível carregar o leitor de QR Code.</strong><br>Digite a credencial ou o CPF para consultar.');
             return;
         }
         caixa.classList.add('active');
@@ -940,7 +971,7 @@
             crScanRodando = false;
             caixa.classList.remove('active');
             if (btn) btn.innerHTML = '<i class="fa-solid fa-camera"></i> Ler QR Code com a câmera';
-            crFeedback('error', '<strong>Não foi possível acessar a câmera.</strong><br>Permita o uso da câmera no navegador ou digite a credencial para consultar.');
+            crFeedback('error', '<strong>Não foi possível acessar a câmera.</strong><br>Permita o uso da câmera no navegador ou digite a credencial ou o CPF para consultar.');
         }
     }
 
@@ -965,7 +996,7 @@
         }
         try {
             var p = new URLSearchParams(location.search);
-            var cred = p.get('cred') || p.get('credencial') || p.get('matricula') || '';
+            var cred = p.get('cred') || p.get('credencial') || p.get('matricula') || p.get('cpf') || '';
             if (cred && input) {
                 input.value = crExtrairCredencial(cred);
                 crConsultar();
