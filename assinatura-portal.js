@@ -391,6 +391,10 @@
     async function obterBytesFonte(fonte) {
       if (typeof fonte === 'string') {
         if (/^data:/i.test(fonte)) return dataUrlParaUint8(fonte);
+        // arquivoBase64() devolve base64 puro (sem prefixo data:). Detecta e decodifica.
+        if (fonte.length > 128 && /^[A-Za-z0-9+/=\r\n]+$/.test(fonte)) {
+          return base64Bytes(fonte.replace(/\s/g, ''));
+        }
         var r = await fetch(fonte, { credentials: 'include' });
         if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar o documento');
         return new Uint8Array(await r.arrayBuffer());
@@ -402,7 +406,10 @@
     function fonteParaDisplayUrl(fonte, bytes) {
       try {
         var b = bytes || null;
-        if (!b && typeof fonte === 'string' && /^data:/i.test(fonte)) b = dataUrlParaUint8(fonte);
+        if (!b && typeof fonte === 'string') {
+          if (/^data:/i.test(fonte)) b = dataUrlParaUint8(fonte);
+          else if (fonte.length > 128 && /^[A-Za-z0-9+/=\r\n]+$/.test(fonte)) b = base64Bytes(fonte.replace(/\s/g, ''));
+        }
         if (b) {
           var blob = new Blob([b], { type: 'application/pdf' });
           return { url: URL.createObjectURL(blob), blobUrl: true };
@@ -865,7 +872,7 @@
         // Sempre posicionar o carimbo antes de enviar/assinar (arrastar, vertical/horizontal, tamanho).
         btn.disabled = true; btn.textContent = 'Posicionando...';
         setEnviarMsg('<div class="fap-msg info">Posicione o carimbo no documento e confirme para continuar.</div>');
-        var posicao = await abrirPosicionamento(b64);
+        var posicao = await abrirPosicionamento('data:application/pdf;base64,' + b64);
         if (!posicao) {
           setEnviarMsg('<div class="fap-msg info">Posicionamento cancelado. O documento n?o foi enviado/assinado.</div>');
           btn.disabled = false; btn.textContent = proprio ? 'Assinar agora com PIN' : 'Enviar com PIN';
