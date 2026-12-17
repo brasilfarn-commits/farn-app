@@ -71,11 +71,11 @@
       + '.fap-check input{margin-top:3px}'
       + '.fap-pos-bg{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;z-index:10001;padding:16px}'
       + '.fap-pos-bg.aberto{display:flex}'
-      + '.fap-pos-modal{width:min(900px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}'
+      + '.fap-pos-modal{width:min(980px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}'
       + '.fap-pos-modal h3{margin:0 0 4px;font-size:18px;color:#123d73}'
-      + '.fap-pos-palco{position:relative;display:inline-block;max-width:100%;border:1px solid #cbd5e1;background:#fff;overflow:auto;touch-action:none}'
+      + '.fap-pos-palco{position:relative;display:block;max-width:100%;border:1px solid #cbd5e1;background:#f8fafc;overflow:auto;touch-action:none;text-align:center;padding:8px}'
       + '.fap-pos-canvas{display:block;max-width:100%}'
-      + '.fap-pos-caixa{position:absolute;box-sizing:border-box;border:2px dashed #1e5aa8;background:rgba(30,90,168,.12);border-radius:4px;cursor:move;touch-action:none;box-shadow:0 0 0 1px rgba(255,255,255,.8)}'
+      + '.fap-pos-caixa{position:absolute;box-sizing:border-box;border:2px dashed #1e5aa8;background:rgba(30,90,168,.12);border-radius:4px;cursor:move;touch-action:none;box-shadow:0 0 0 1px rgba(255,255,255,.8);z-index:3}'
       + '.fap-pos-caixa span{position:absolute;left:4px;top:2px;font-size:9px;font-weight:800;color:#123d73;background:rgba(255,255,255,.85);padding:1px 4px;border-radius:3px;white-space:nowrap}'
       + '.fap-pos-alca{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#1e5aa8;border:2px solid #fff;border-radius:3px;cursor:nwse-resize;touch-action:none}'
       + '.fap-pos-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}'
@@ -373,57 +373,74 @@
       for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-    function fonteParaDisplayUrl(fonte) {
+    async function obterBytesFonte(fonte) {
+      if (typeof fonte === 'string') {
+        if (/^data:/i.test(fonte)) return dataUrlParaUint8(fonte);
+        var r = await fetch(fonte, { credentials: 'include' });
+        if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar o documento');
+        return new Uint8Array(await r.arrayBuffer());
+      }
+      if (fonte instanceof ArrayBuffer) return new Uint8Array(fonte);
+      if (ArrayBuffer.isView(fonte)) return new Uint8Array(fonte.buffer.slice(fonte.byteOffset, fonte.byteOffset + fonte.byteLength));
+      throw new Error('Fonte de documento inv?lida.');
+    }
+    function fonteParaDisplayUrl(fonte, bytes) {
       try {
-        if (typeof fonte === 'string') {
-          if (/^data:/i.test(fonte)) {
-            var bytes = dataUrlParaUint8(fonte);
-            var blob = new Blob([bytes], { type: 'application/pdf' });
-            return { url: URL.createObjectURL(blob), blobUrl: true };
-          }
-          return { url: fonte, blobUrl: false };
+        var b = bytes || null;
+        if (!b && typeof fonte === 'string' && /^data:/i.test(fonte)) b = dataUrlParaUint8(fonte);
+        if (b) {
+          var blob = new Blob([b], { type: 'application/pdf' });
+          return { url: URL.createObjectURL(blob), blobUrl: true };
         }
-        if (fonte instanceof ArrayBuffer || ArrayBuffer.isView(fonte)) {
-          var b = new Blob([fonte], { type: 'application/pdf' });
-          return { url: URL.createObjectURL(b), blobUrl: true };
-        }
+        if (typeof fonte === 'string' && fonte) return { url: fonte, blobUrl: false };
       } catch (e) {}
       return { url: '', blobUrl: false };
     }
     async function prepararPreviewPos(fonte) {
       palcoPos.innerHTML = '<div class="fap-pos-carga">Carregando documento...</div>';
-      var display = fonteParaDisplayUrl(fonte);
+      var bytes = null;
+      try { bytes = await obterBytesFonte(fonte); } catch (e) { bytes = null; console.warn('[assinatura] bytes preview:', e); }
+      var display = fonteParaDisplayUrl(fonte, bytes);
       var displayUrl = display.url;
       var canvas = document.createElement('canvas');
       canvas.className = 'fap-pos-canvas';
       var info = null;
       var ok = await carregarPdfJs();
-      if (ok) {
-        try {
-          var docArg;
-          if (typeof fonte === 'string') {
-            if (/^data:/i.test(fonte)) docArg = { data: dataUrlParaUint8(fonte) };
-            else docArg = { url: fonte };
-          } else {
-            docArg = { data: fonte };
-          }
-          var task = window.pdfjsLib.getDocument(docArg);
+      if (ok && bytes) {
+        async function renderComPdfJs(opts) {
+          var task = window.pdfjsLib.getDocument(opts);
           var pdf = await task.promise;
           var page = await pdf.getPage(pdf.numPages);
           var base = page.getViewport({ scale: 1 });
-          var scale = Math.min(1.5, Math.max(360, palcoPos.clientWidth - 24) / base.width);
+          var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
+          var scale = Math.min(1.8, Math.max(0.3, larguraAlvo / base.width));
           var vp = page.getViewport({ scale: scale });
           canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
           canvas.style.width = canvas.width + 'px'; canvas.style.height = canvas.height + 'px';
           await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-          info = { pdfWidth: base.width, pdfHeight: base.height, screenScale: scale };
+          var out = { pdfWidth: base.width, pdfHeight: base.height, screenScale: scale };
           try { if (pdf.destroy) pdf.destroy(); } catch (e) {}
-        } catch (e) { info = null; }
+          return out;
+        }
+        try {
+          info = await renderComPdfJs({ data: bytes.slice(0), disableWorker: true });
+        } catch (e1) {
+          console.warn('[assinatura] pdf.js disableWorker falhou, tentando worker:', e1);
+          try {
+            if (window.pdfjsLib.GlobalWorkerOptions && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+            info = await renderComPdfJs({ data: bytes.slice(0) });
+          } catch (e2) {
+            console.warn('[assinatura] falha pdf.js preview:', e2);
+            info = null;
+          }
+        }
       }
       if (!info) {
-        // Fallback: mostra o PDF real em iframe (documento como ele ?) e sobrep?e o carimbo.
+        // Fallback: mostra o PDF original como documento (iframe/object) com carimbo sobreposto.
         var pw = 595, ph = 842;
-        var larguraAlvo = Math.max(320, Math.min((palcoPos.clientWidth || 700) - 24, 900));
+        var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
         var sc = larguraAlvo / pw;
         var w = Math.floor(pw * sc);
         var h = Math.floor(ph * sc);
@@ -432,32 +449,33 @@
         wrap.className = 'fap-pos-canvas';
         wrap.style.cssText = 'position:relative;display:inline-block;width:' + w + 'px;height:' + h + 'px;max-width:100%;background:#fff;overflow:hidden;';
         if (displayUrl) {
-          var iframe = document.createElement('iframe');
-          iframe.src = displayUrl + (displayUrl.indexOf('#') >= 0 ? '' : '#toolbar=0&navpanes=0&view=FitH');
-          iframe.title = 'Pr?via do documento';
-          iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;pointer-events:none;';
-          wrap.appendChild(iframe);
+          var obj = document.createElement('object');
+          obj.data = displayUrl + '#toolbar=0&navpanes=0&view=FitH';
+          obj.type = 'application/pdf';
+          obj.setAttribute('aria-label', 'Pr?via do documento');
+          obj.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
+          var fallbackMsg = document.createElement('div');
+          fallbackMsg.style.cssText = 'padding:24px;color:#64748b;font-size:13px;line-height:1.5';
+          fallbackMsg.textContent = 'Pr?via do PDF n?o dispon?vel neste navegador. Posicione o carimbo sobre a p?gina e confirme (folha A4).';
+          obj.appendChild(fallbackMsg);
+          wrap.appendChild(obj);
         } else {
-          canvas.width = w; canvas.height = h;
-          canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-          var ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
-          for (var yy = 60; yy < canvas.height; yy += 60) { ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(canvas.width, yy); ctx.stroke(); }
-          ctx.fillStyle = '#94a3b8'; ctx.font = '13px Arial';
-          ctx.fillText('Pr?via indispon?vel - arraste o carimbo sobre a p?gina', 16, 24);
-          wrap.appendChild(canvas);
+          var vazio = document.createElement('div');
+          vazio.style.cssText = 'padding:24px;color:#64748b;font-size:13px';
+          vazio.textContent = 'N?o foi poss?vel carregar o documento para pr?via. Posicione o carimbo sobre a p?gina A4 e confirme.';
+          wrap.appendChild(vazio);
         }
-        if (!window.pdfjsLib) {
-          setPosMsg('<div class="fap-msg info">Exibindo o documento para posicionamento. Posicione o carimbo onde deseja e confirme.</div>');
-        } else {
-          setPosMsg('<div class="fap-msg info">N?o foi poss?vel renderizar a p?gina com o leitor interno; exibindo o documento original. Posicione o carimbo e confirme.</div>');
-        }
+        // overlay captura arraste sem o visualizador de PDF "roubar" o ponteiro
+        var overlay = document.createElement('div');
+        overlay.style.cssText = 'position:absolute;inset:0;z-index:2;background:transparent;';
+        wrap.appendChild(overlay);
         palcoPos.appendChild(wrap);
         var caixa = document.createElement('div');
         caixa.className = 'fap-pos-caixa';
+        caixa.style.zIndex = '3';
         caixa.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
         wrap.appendChild(caixa);
+        setPosMsg('<div class="fap-msg info">Posicione o carimbo sobre o documento e confirme. Se a pr?via visual n?o aparecer neste navegador, o posicionamento ainda vale para a p?gina.</div>');
         posCtx = { canvas: wrap, caixa: caixa, screenScale: sc, pdfWidth: pw, pdfHeight: ph, orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '' };
         definirTamanhoPos(198.4 * sc);
         centralizarPos();
@@ -466,11 +484,11 @@
       }
       palcoPos.innerHTML = '';
       palcoPos.appendChild(canvas);
-      var caixa = document.createElement('div');
-      caixa.className = 'fap-pos-caixa';
-      caixa.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
-      palcoPos.appendChild(caixa);
-      posCtx = { canvas: canvas, caixa: caixa, screenScale: info.screenScale, pdfWidth: info.pdfWidth, pdfHeight: info.pdfHeight, orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '' };
+      var caixa2 = document.createElement('div');
+      caixa2.className = 'fap-pos-caixa';
+      caixa2.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
+      palcoPos.appendChild(caixa2);
+      posCtx = { canvas: canvas, caixa: caixa2, screenScale: info.screenScale, pdfWidth: info.pdfWidth, pdfHeight: info.pdfHeight, orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '' };
       definirTamanhoPos(198.4 * info.screenScale);
       centralizarPos();
       ligarArrastarPos();
