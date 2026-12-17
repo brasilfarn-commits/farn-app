@@ -126,6 +126,7 @@
     if (window.__farnPdfJsPromise) return window.__farnPdfJsPromise;
     window.__farnPdfJsPromise = new Promise(function (resolve) {
       var urls = [
+        'pdf.min.js',
         'js/pdf/pdf.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
         'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
@@ -140,11 +141,10 @@
           if (!window.pdfjsLib) { tentar(); return; }
           if (!window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions = {};
           // worker local (mesma origem), com fallback para CDN se o arquivo local nao existir
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = src.indexOf('js/pdf/') === 0
-            ? 'js/pdf/pdf.worker.min.js'
-            : (src.indexOf('cdnjs') >= 0
-              ? 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
-              : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js');
+          if (src.indexOf('js/pdf/') === 0) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf/pdf.worker.min.js';
+          else if (src.indexOf('cdnjs') >= 0) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          else if (src.indexOf('jsdelivr') >= 0) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+          else window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
           resolve(true);
         };
         s.onerror = tentar;
