@@ -80,7 +80,10 @@
       + '.fap-pos-alca{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#1e5aa8;border:2px solid #fff;border-radius:3px;cursor:nwse-resize;touch-action:none}'
       + '.fap-pos-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}'
       + '.fap-pos-mini{width:36px;height:34px;border:1px solid #cfd9e5;background:#e8eef7;color:#163a63;border-radius:8px;font-size:18px;font-weight:800;cursor:pointer}'
-      + '.fap-pos-carga{padding:40px;text-align:center;color:#64748b;font-size:13px}';
+      + '.fap-pos-carga{padding:40px;text-align:center;color:#64748b;font-size:13px}'
+      + '.fap-pos-status{margin:6px 0 2px;font-size:12px;color:#64748b;min-height:16px}'
+      + '.fap-pos-status.err{color:#b91c1c}.fap-pos-status.ok{color:#166534}'
+      + '.fap-pos-pagina{height:34px;border:1px solid #cfd9e5;border-radius:8px;background:#fff;color:#163a63;padding:0 8px}';
     document.head.appendChild(st);
   }
 
@@ -254,24 +257,27 @@
       + '<div class="fap-modal-bg fap-pos-bg" id="fap-pos-bg">'
       + '  <div class="fap-pos-modal">'
       + '    <h3>Posicionar carimbo no documento</h3>'
-      + '    <p class="fap-muted">Arraste o carimbo para onde quiser (para cima, para baixo ou para os lados). Use a al?a no canto ou os bot?es <b>-</b> e <b>+</b> para ajustar o tamanho. Escolha a orienta??o e confirme para aplicar no documento.</p>'
+      + '    <p class="fap-muted">Arraste o carimbo para onde quiser. Use a alça no canto ou os botões <b>-</b> e <b>+</b> para ajustar o tamanho. Escolha a orientação e a página, depois confirme.</p>'
+      + '    <div id="fap-pos-status" class="fap-pos-status"></div>'
       + '    <div id="fap-pos-msg"></div>'
       + '    <div class="fap-pos-palco" id="fap-pos-palco"><div class="fap-pos-carga">Carregando documento...</div></div>'
       + '    <div class="fap-pos-barra">'
+      + '      <label class="fap-muted" for="fap-pos-pagina">Página:</label>'
+      + '      <select class="fap-pos-pagina" id="fap-pos-pagina"><option value="1">1</option></select>'
+      + '      <a id="fap-pos-abrir" class="fap-btn fap-btn-sec" href="#" target="_blank" rel="noopener" style="display:none"><i class="fa-solid fa-up-right-from-square"></i> Abrir PDF em nova aba</a>'
       + '      <button type="button" class="fap-pos-mini" id="fap-pos-menos" title="Diminuir">-</button>'
       + '      <button type="button" class="fap-pos-mini" id="fap-pos-mais" title="Aumentar">+</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-centro">Centralizar</button>'
-      + '      <button type="button" class="fap-btn fap-btn-sec fap-pos-ori" id="fap-pos-orientacao" title="Alternar orienta??o do carimbo">Horizontal</button>'
-      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padr?o (7?4 cm)</button>'
+      + '      <button type="button" class="fap-btn fap-btn-sec fap-pos-ori" id="fap-pos-orientacao" title="Alternar orientação do carimbo">Horizontal</button>'
+      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padrão (7×4 cm)</button>'
       + '      <span id="fap-pos-tamanho" class="fap-muted"></span>'
       + '    </div>'
       + '    <div class="fap-pos-barra" style="margin-top:8px;justify-content:flex-end">'
-      + '      <button type="button" class="fap-btn fap-btn-primary" id="fap-pos-confirmar"><i class="fa-solid fa-check"></i> Confirmar posi??o</button>'
+      + '      <button type="button" class="fap-btn fap-btn-primary" id="fap-pos-confirmar"><i class="fa-solid fa-check"></i> Confirmar posição</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-cancelar">Cancelar</button>'
       + '    </div>'
       + '  </div>'
       + '</div>';
-
     var msg = container.querySelector('#fap-msg');
     var lista = container.querySelector('#fap-lista');
     var modal = container.querySelector('#fap-modal');
@@ -391,7 +397,7 @@
       }
       if (fonte instanceof ArrayBuffer) return new Uint8Array(fonte);
       if (ArrayBuffer.isView(fonte)) return new Uint8Array(fonte.buffer.slice(fonte.byteOffset, fonte.byteOffset + fonte.byteLength));
-      throw new Error('Fonte de documento inv?lida.');
+      throw new Error('Fonte de documento inválida.');
     }
     function fonteParaDisplayUrl(fonte, bytes) {
       try {
@@ -405,95 +411,140 @@
       } catch (e) {}
       return { url: '', blobUrl: false };
     }
+    function setarStatusPos(texto, tipo) {
+      var el = container.querySelector('#fap-pos-status');
+      if (!el) return;
+      el.className = 'fap-pos-status' + (tipo ? ' ' + tipo : '');
+      el.textContent = texto || '';
+    }
+    function removerListenersPos() {
+      if (!posCtx || !posCtx.onMove) return;
+      palcoPos.removeEventListener('pointermove', posCtx.onMove);
+      palcoPos.removeEventListener('pointerup', posCtx.onUp);
+      palcoPos.removeEventListener('pointercancel', posCtx.onUp);
+      posCtx.onMove = null; posCtx.onUp = null;
+    }
+    function criarCaixaPos() {
+      var caixa = document.createElement('div');
+      caixa.className = 'fap-pos-caixa';
+      caixa.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
+      return caixa;
+    }
     async function prepararPreviewPos(fonte) {
       palcoPos.innerHTML = '<div class="fap-pos-carga">Carregando documento...</div>';
+      setarStatusPos('Lendo o arquivo...');
       var bytes = null;
       try { bytes = await obterBytesFonte(fonte); } catch (e) { bytes = null; console.warn('[assinatura] bytes preview:', e); }
+      if (bytes && bytes.length) setarStatusPos('PDF recebido: ' + Math.round(bytes.length / 1024) + ' KB. Preparando página...');
       var display = fonteParaDisplayUrl(fonte, bytes);
       var displayUrl = display.url;
-      var canvas = document.createElement('canvas');
-      canvas.className = 'fap-pos-canvas';
-      var info = null;
+      var abrir = container.querySelector('#fap-pos-abrir');
+      if (abrir && displayUrl) { abrir.href = displayUrl; abrir.style.display = 'inline-flex'; }
+      var sel = container.querySelector('#fap-pos-pagina');
+      if (sel) sel.innerHTML = '<option value="1">1</option>';
+
       var ok = await carregarPdfJs();
       if (ok && bytes) {
-        async function renderComPdfJs(opts) {
-          var task = window.pdfjsLib.getDocument(opts);
-          var pdf = await task.promise;
-          var page = await pdf.getPage(1);
-          var base = page.getViewport({ scale: 1 });
-          var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
-          var scale = Math.min(1.8, Math.max(0.3, larguraAlvo / base.width));
-          var vp = page.getViewport({ scale: scale });
-          canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
-          canvas.style.width = canvas.width + 'px'; canvas.style.height = canvas.height + 'px';
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-          var out = { pdfWidth: base.width, pdfHeight: base.height, screenScale: scale };
-          try { if (pdf.destroy) pdf.destroy(); } catch (e) {}
-          return out;
-        }
+        var pdf = null;
         try {
-          info = await renderComPdfJs({ data: bytes.slice(0), disableWorker: true });
+          pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
         } catch (e1) {
-          console.warn('[assinatura] pdf.js disableWorker falhou, tentando worker:', e1);
+          console.warn('[assinatura] pdf.js com worker falhou, tentando sem worker:', e1);
           try {
-            if (window.pdfjsLib.GlobalWorkerOptions && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-              window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            }
-            info = await renderComPdfJs({ data: bytes.slice(0) });
+            pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0), disableWorker: true }).promise;
           } catch (e2) {
             console.warn('[assinatura] falha pdf.js preview:', e2);
-            info = null;
+            pdf = null;
           }
         }
-      }
-      if (!info) {
-        // Fallback: mostra o PDF original como documento (iframe/object) com carimbo sobreposto.
-        var pw = 595, ph = 842;
-        var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
-        var sc = larguraAlvo / pw;
-        var w = Math.floor(pw * sc);
-        var h = Math.floor(ph * sc);
-        palcoPos.innerHTML = '';
-        var wrap = document.createElement('div');
-        wrap.className = 'fap-pos-canvas';
-        wrap.style.cssText = 'position:relative;display:inline-block;width:' + w + 'px;height:' + h + 'px;max-width:100%;background:#fff;overflow:hidden;';
-        if (displayUrl) {
-          var iframe = document.createElement('iframe');
-          iframe.src = displayUrl + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH';
-          iframe.title = 'Pr?via do documento';
-          iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
-          wrap.appendChild(iframe);
-        } else {
-          var vazio = document.createElement('div');
-          vazio.style.cssText = 'padding:24px;color:#64748b;font-size:13px';
-          vazio.textContent = 'N?o foi poss?vel carregar o documento para pr?via. Posicione o carimbo sobre a p?gina A4 e confirme.';
-          wrap.appendChild(vazio);
+        if (pdf) {
+          var paginas = pdf.numPages || 1;
+          if (sel) {
+            sel.innerHTML = '';
+            for (var pi = 1; pi <= paginas; pi++) {
+              var op = document.createElement('option');
+              op.value = String(pi); op.textContent = String(pi);
+              sel.appendChild(op);
+            }
+          }
+          posCtx = {
+            canvas: null, caixa: null, screenScale: 1,
+            pdfWidth: 595, pdfHeight: 842,
+            orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '',
+            pdf: pdf, paginas: paginas, pagina: 1, displayUrl: displayUrl
+          };
+          posCtx.renderPagina = async function (n) {
+            if (!posCtx || !posCtx.pdf) return;
+            removerListenersPos();
+            var pagina = Math.min(Math.max(1, parseInt(n, 10) || 1), posCtx.paginas);
+            posCtx.pagina = pagina;
+            var page = await posCtx.pdf.getPage(pagina);
+            var base = page.getViewport({ scale: 1 });
+            var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
+            var scale = Math.min(1.8, Math.max(0.3, larguraAlvo / base.width));
+            var vp = page.getViewport({ scale: scale });
+            var canvas = document.createElement('canvas');
+            canvas.className = 'fap-pos-canvas';
+            canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+            canvas.style.width = canvas.width + 'px'; canvas.style.height = canvas.height + 'px';
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            palcoPos.innerHTML = '';
+            palcoPos.appendChild(canvas);
+            var caixa = criarCaixaPos();
+            palcoPos.appendChild(caixa);
+            posCtx.canvas = canvas; posCtx.caixa = caixa;
+            posCtx.screenScale = scale; posCtx.pdfWidth = base.width; posCtx.pdfHeight = base.height;
+            definirTamanhoPos(198.4 * scale);
+            centralizarPos();
+            ligarArrastarPos();
+            if (sel) sel.value = String(pagina);
+            setarStatusPos('Página ' + pagina + ' de ' + paginas + ' - PDF renderizado (' + Math.round(bytes.length / 1024) + ' KB)', 'ok');
+          };
+          await posCtx.renderPagina(1);
+          return;
         }
-        // overlay captura arraste sem o visualizador de PDF "roubar" o ponteiro
-        var overlay = document.createElement('div');
-        overlay.style.cssText = 'position:absolute;inset:0;z-index:2;background:transparent;';
-        wrap.appendChild(overlay);
-        palcoPos.appendChild(wrap);
-        var caixa = document.createElement('div');
-        caixa.className = 'fap-pos-caixa';
-        caixa.style.zIndex = '3';
-        caixa.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
-        wrap.appendChild(caixa);
-        setPosMsg('<div class="fap-msg info">Posicione o carimbo sobre o documento e confirme. Se a pr?via visual n?o aparecer neste navegador, o posicionamento ainda vale para a p?gina.</div>');
-        posCtx = { canvas: wrap, caixa: caixa, screenScale: sc, pdfWidth: pw, pdfHeight: ph, orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '' };
-        definirTamanhoPos(198.4 * sc);
-        centralizarPos();
-        ligarArrastarPos();
-        return;
       }
+
+      // Fallback: visualizador nativo do navegador, com carimbo sobreposto.
+      var pw = 595, ph = 842;
+      var larguraAlvo2 = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
+      var sc = larguraAlvo2 / pw;
+      var w = Math.floor(pw * sc), h = Math.floor(ph * sc);
       palcoPos.innerHTML = '';
-      palcoPos.appendChild(canvas);
-      var caixa2 = document.createElement('div');
-      caixa2.className = 'fap-pos-caixa';
-      caixa2.innerHTML = '<span>Carimbo</span><div class="fap-pos-alca"></div>';
-      palcoPos.appendChild(caixa2);
-      posCtx = { canvas: canvas, caixa: caixa2, screenScale: info.screenScale, pdfWidth: info.pdfWidth, pdfHeight: info.pdfHeight, orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '' };
-      definirTamanhoPos(198.4 * info.screenScale);
+      var wrap = document.createElement('div');
+      wrap.className = 'fap-pos-canvas';
+      wrap.style.cssText = 'position:relative;display:inline-block;width:' + w + 'px;height:' + h + 'px;max-width:100%;background:#fff;overflow:hidden;';
+      if (displayUrl) {
+        var iframe = document.createElement('iframe');
+        iframe.src = displayUrl + '#page=1&toolbar=0&navpanes=0&scrollbar=0&view=FitH';
+        iframe.title = 'Prévia do documento';
+        iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
+        wrap.appendChild(iframe);
+      } else {
+        var vazio = document.createElement('div');
+        vazio.style.cssText = 'padding:24px;color:#64748b;font-size:13px';
+        vazio.textContent = 'Não foi possível carregar o PDF para prévia neste navegador.';
+        wrap.appendChild(vazio);
+      }
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute;inset:0;z-index:2;background:transparent;';
+      wrap.appendChild(overlay);
+      palcoPos.appendChild(wrap);
+      var caixaFb = criarCaixaPos();
+      caixaFb.style.zIndex = '3';
+      wrap.appendChild(caixaFb);
+      setarStatusPos('Prévia nativa do PDF. Se não aparecer, use "Abrir PDF em nova aba". Posicione o carimbo e confirme.', 'err');
+      posCtx = {
+        canvas: wrap, caixa: caixaFb, screenScale: sc, pdfWidth: pw, pdfHeight: ph,
+        orientacao: 'horizontal', blobUrl: display.blobUrl ? displayUrl : '',
+        pdf: null, paginas: 1, pagina: 1, displayUrl: displayUrl
+      };
+      posCtx.renderPagina = async function (n) {
+        if (!posCtx || !iframe) return;
+        posCtx.pagina = Math.min(Math.max(1, parseInt(n, 10) || 1), 1);
+        iframe.src = displayUrl + '#page=' + posCtx.pagina + '&toolbar=0&navpanes=0&scrollbar=0&view=FitH';
+      };
+      definirTamanhoPos(198.4 * sc);
       centralizarPos();
       ligarArrastarPos();
     }
@@ -508,27 +559,31 @@
         y: Math.round(Math.max(0, posCtx.pdfHeight - yTopo - altura) * 10) / 10,
         largura: Math.round(largura * 10) / 10,
         altura: Math.round(altura * 10) / 10,
-        pagina: 1,
+        pagina: posCtx.pagina || 1,
         orientacao: posCtx.orientacao || 'horizontal'
       };
     }
     function abrirPosicionamento(fonte) {
       return new Promise(function (resolve) {
         setPosMsg('');
+        setarStatusPos('Abrindo documento...');
         bgPos.classList.add('aberto');
         var resolvido = false;
         function fechar(valor) {
           if (resolvido) return;
           resolvido = true;
           bgPos.classList.remove('aberto');
-          if (posCtx && posCtx.onMove) {
-            palcoPos.removeEventListener('pointermove', posCtx.onMove);
-            palcoPos.removeEventListener('pointerup', posCtx.onUp);
-            palcoPos.removeEventListener('pointercancel', posCtx.onUp);
+          removerListenersPos();
+          if (posCtx && posCtx.pdf && posCtx.pdf.destroy) {
+            try { posCtx.pdf.destroy(); } catch (e) {}
           }
           if (posCtx && posCtx.blobUrl) {
             try { URL.revokeObjectURL(posCtx.blobUrl); } catch (e) {}
           }
+          var abrir = container.querySelector('#fap-pos-abrir');
+          if (abrir) { abrir.style.display = 'none'; abrir.href = '#'; }
+          var sel = container.querySelector('#fap-pos-pagina');
+          if (sel) sel.onchange = null;
           posCtx = null;
           resolve(valor);
         }
@@ -543,15 +598,20 @@
         container.querySelector('#fap-pos-padrao').onclick = function () { if (posCtx) { definirOrientacao('horizontal'); definirTamanhoPos(198.4 * posCtx.screenScale); centralizarPos(); } };
         var btnOri = container.querySelector('#fap-pos-orientacao');
         if (btnOri) btnOri.onclick = function () { alternarOrientacao(); };
+        var selPag = container.querySelector('#fap-pos-pagina');
+        if (selPag) selPag.onchange = function () {
+          if (posCtx && posCtx.renderPagina) {
+            posCtx.renderPagina(this.value).catch(function (e) {
+              setarStatusPos('Falha ao abrir a página: ' + (e && e.message ? e.message : e), 'err');
+            });
+          }
+        };
         bgPos.onclick = function (e) { if (e.target === bgPos) fechar(null); };
-        setPosMsg('<div class="fap-msg info">Carregando a pr?via do documento...</div>');
-        prepararPreviewPos(fonte).then(function () {
-          if (posCtx) setPosMsg('');
-        }).catch(function (e) {
-          setPosMsg('<div class="fap-msg err">Falha ao preparar a pr?via do documento: ' + esc(e.message || e) + '</div>');
-        });      });
+        prepararPreviewPos(fonte).catch(function (e) {
+          setarStatusPos('Falha ao preparar a prévia: ' + (e && e.message ? e.message : e), 'err');
+        });
+      });
     }
-
     async function enviarCodigoPin() {
       var btn = container.querySelector('#fap-alterar-pin-enviar-codigo');
       btn.disabled = true; btn.textContent = 'Enviando...';
