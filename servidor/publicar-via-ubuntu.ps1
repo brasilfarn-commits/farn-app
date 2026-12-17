@@ -8,7 +8,8 @@
 param(
     [string]$Destino = 'brandserv16041984@192.168.1.6',
     [int]$Porta = 22,
-    [string]$PastaPublic = '/opt/farn/servidor/public'
+    [string]$PastaPublic = '/opt/farn/servidor/public',
+    [string]$PastaRemota = '/opt/farn'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,7 @@ $arquivos = @(
     'apontamentos-adm.js',
     'app.js',
     'assinatura-portal.js',
+    'servidor/assinatura-eletronica.js',
     'cadastro-cursos.js',
     'cadastro-cursos-nucleo.js',
     'campos-pessoa-comuns.js',
@@ -73,6 +75,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha ao enviar arquivos.' }
 Write-Host ''
 Write-Host 'Aplicando arquivos no servidor...'
 Write-Host 'Digite a senha SSH e, quando pedir, a senha sudo.'
-& ssh @sshArgsTty "sudo cp $tmpRemoto/* $PastaPublic/ && sudo mkdir -p $PastaPublic/js/pdf && sudo cp $tmpRemoto/pdf.min.js $tmpRemoto/pdf.worker.min.js $PastaPublic/js/pdf/ && sudo rm -f $PastaPublic/portal-usuario.html && echo '--- Verificacao ---' && grep -c 'Apontamento' $PastaPublic/portal-aluno.html && grep -c 'DOCENTE' $PastaPublic/index.html && grep -c 'doc-rel-mensal-modal' $PastaPublic/index.html && grep -c 'Apontar Docente' $PastaPublic/portal-docente.html && grep -c 'landingLoginCoordenacao' $PastaPublic/app.js && grep -c 'doc-form-painel' $PastaPublic/portal-coordenacao.html && grep -c 'coordenacao.js' $PastaPublic/portal-coordenacao.html && grep -c 'fap-pos-orientacao' $PastaPublic/assinatura-portal.js && grep -c 'assinatura-portal.js?v=' $PastaPublic/portal-docente.html && ls -l $PastaPublic/portal-docente.html $PastaPublic/portal-docente.js $PastaPublic/portal-coordenacao.html $PastaPublic/portal-coordenacao.js $PastaPublic/portal-formado.html $PastaPublic/portal-formado.js $PastaPublic/portal-aluno.html $PastaPublic/assinatura-portal.js $PastaPublic/campos-pessoa-comuns.js $PastaPublic/apontamentos-adm.js $PastaPublic/pdf.min.js $PastaPublic/pdf.worker.min.js"
+& ssh @sshArgsTty "sudo cp $tmpRemoto/* $PastaPublic/ && sudo mkdir -p $PastaPublic/js/pdf && sudo cp $tmpRemoto/pdf.min.js $tmpRemoto/pdf.worker.min.js $PastaPublic/js/pdf/ && sudo cp $tmpRemoto/assinatura-eletronica.js $PastaRemota/servidor/assinatura-eletronica.js && sudo rm -f $PastaPublic/assinatura-eletronica.js $PastaPublic/portal-usuario.html && node --check $PastaRemota/servidor/assinatura-eletronica.js && sudo systemctl restart farn-server && sleep 3 && echo '--- Verificacao ---' && grep -c 'Apontamento' $PastaPublic/portal-aluno.html && grep -c 'DOCENTE' $PastaPublic/index.html && grep -c 'doc-rel-mensal-modal' $PastaPublic/index.html && grep -c 'Apontar Docente' $PastaPublic/portal-docente.html && grep -c 'landingLoginCoordenacao' $PastaPublic/app.js && grep -c 'doc-form-painel' $PastaPublic/portal-coordenacao.html && grep -c 'coordenacao.js' $PastaPublic/portal-coordenacao.html && grep -c 'fap-pos-orientacao' $PastaPublic/assinatura-portal.js && grep -c 'assinatura-portal.js?v=' $PastaPublic/portal-docente.html && grep -c 'paginaNum' $PastaRemota/servidor/assinatura-eletronica.js && ls -l $PastaPublic/portal-docente.html $PastaPublic/portal-docente.js $PastaPublic/portal-coordenacao.html $PastaPublic/portal-coordenacao.js $PastaPublic/portal-formado.html $PastaPublic/portal-formado.js $PastaPublic/portal-aluno.html $PastaPublic/assinatura-portal.js $PastaPublic/campos-pessoa-comuns.js $PastaPublic/apontamentos-adm.js $PastaPublic/pdf.min.js $PastaPublic/pdf.worker.min.js $PastaRemota/servidor/assinatura-eletronica.js"
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar arquivos no servidor.' }
 Write-Host 'Deploy concluido. Reabra o portal no celular.'
