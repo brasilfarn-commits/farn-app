@@ -122,6 +122,7 @@
             <button id="pa-menu-cursos" onclick="paSetView('cursos')"><i class="fa-solid fa-book-open"></i> Cursos</button>
             <button id="pa-menu-apontamento" onclick="paSetView('apontamento')"><i class="fa-solid fa-clipboard-check"></i> Apontamento</button>
             <button id="pa-menu-dados" onclick="paSetView('dados')"><i class="fa-solid fa-id-card"></i> Meus Dados</button>
+            <button id="pa-menu-assinatura" onclick="paSetView('assinatura')"><i class="fa-solid fa-file-signature"></i> Assinatura Digital</button>
         </nav>
         <div class="pa-drawer-foot">
             <button onclick="paLogout()"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
@@ -174,6 +175,10 @@
                 <div class="pa-secao-titulo"><i class="fa-solid fa-id-card" style="color:#0f766e;margin-right:8px"></i> Meus Dados</div>
                 <div class="pa-card"><h2>Cadastro</h2><div class="pa-grid" id="pa-dados"></div></div>
             </div>
+            <div class="pa-view" id="pa-view-assinatura">
+                <div class="pa-secao-titulo"><i class="fa-solid fa-file-signature" style="color:#0f766e;margin-right:8px"></i> Assinatura Digital</div>
+                <div id="pa-assinatura-box"></div>
+            </div>
         </div>
     </div>
 
@@ -181,6 +186,7 @@
     <script src="farn-manutencao.js?v=6"></script>
     <script src="aluno-acesso.js?v=7"></script>
     <script src="foto3x4-visualizar.js?v=1"></script>
+    <script src="assinatura-portal.js?v=7"></script>
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyCjKeFfSkQp9wPxsEytxr9Vrl9g_HmdfF0",
@@ -223,8 +229,27 @@
             document.getElementById('pa-drawer').classList.remove('aberto');
             document.getElementById('pa-overlay').classList.remove('aberto');
         }
+        var paAssinaturaMontada = false;
+        function paCarregarAssinatura() {
+            var box = document.getElementById('pa-assinatura-box');
+            if (!box) return;
+            var cpf = paSoDigitos(paUser && paUser.cpf);
+            if (!cpf) { box.innerHTML = '<div style="padding:14px;color:#64748b">CPF não encontrado na sessão. Faça login novamente.</div>'; return; }
+            if (!window.FARN_ASSINATURA_PORTAL || !window.FARN_ASSINATURA_PORTAL.montar) {
+                box.innerHTML = '<div style="padding:14px;color:#64748b">Módulo de assinatura não carregou. Atualize a página (Ctrl+F5).</div>';
+                return;
+            }
+            if (paAssinaturaMontada && box.getAttribute('data-cpf') === cpf) {
+                if (box._fap && box._fap.recarregar) box._fap.recarregar();
+                return;
+            }
+            box.innerHTML = '';
+            box._fap = window.FARN_ASSINATURA_PORTAL.montar({ container: box, cpf: cpf, nome: paNome(), perfil: 'ALUNO' });
+            box.setAttribute('data-cpf', cpf);
+            paAssinaturaMontada = true;
+        }
         function paSetView(view) {
-            ['inicio', 'cursos', 'apontamento', 'dados'].forEach(function (v) {
+            ['inicio', 'cursos', 'apontamento', 'dados', 'assinatura'].forEach(function (v) {
                 var box = document.getElementById('pa-view-' + v); if (box) box.className = 'pa-view' + (v === view ? ' ativo' : '');
                 var btn = document.getElementById('pa-menu-' + v); if (btn) btn.className = (v === view ? 'ativo' : '');
             });
@@ -232,6 +257,7 @@
             if (view === 'dados') paCarregarDados();
             if (view === 'cursos') paCarregarCursos();
             if (view === 'apontamento') paCarregarApontamentos();
+            if (view === 'assinatura') paCarregarAssinatura();
         }
         function paFoto() {
             if (!paUser) return null;

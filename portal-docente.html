@@ -146,6 +146,7 @@
             <button id="pd-menu-aulas" onclick="pdSetView('aulas')"><i class="fa-solid fa-calendar-day"></i> Minhas Aulas</button>
             <button id="pd-menu-apontar-docente" onclick="pdSetView('apontar-docente')"><i class="fa-solid fa-clipboard-check"></i> Apontar Docente</button>
             <button id="pd-menu-apontar" onclick="pdSetView('apontar')"><i class="fa-solid fa-qrcode"></i> Apontar Aluno</button>
+            <button id="pd-menu-assinatura" onclick="pdSetView('assinatura')"><i class="fa-solid fa-file-signature"></i> Assinatura Digital</button>
         </nav>
         <div class="pd-drawer-foot">
             <button onclick="pdLogout()"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
@@ -247,6 +248,11 @@
                 </div>
             </section>
 
+            <section class="pd-view" id="pd-view-assinatura">
+                <h2 class="pd-secao-titulo">Assinatura Digital</h2>
+                <div id="pd-assinatura-box"></div>
+            </section>
+
             <section class="pd-view" id="pd-view-apontar">
                 <h2 class="pd-secao-titulo">Apontar Aluno</h2>
                 <div class="pd-card">
@@ -293,6 +299,7 @@
     <script src="farn-db.js?v=22"></script>
     <script src="campos-pessoa-comuns.js?v=4"></script>
     <script src="foto3x4-visualizar.js?v=1"></script>
+    <script src="assinatura-portal.js?v=7"></script>
     <script src="farn-manutencao.js?v=6"></script>
     <script src="portal-docente.js?v=8"></script>
 </body>

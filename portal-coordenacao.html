@@ -140,6 +140,7 @@
             <button id="pco-menu-docentes" onclick="pcoSetView('docentes')"><i class="fa-solid fa-chalkboard-user"></i> Dados de Docente</button>
             <button id="pco-menu-alunos" onclick="pcoSetView('alunos')"><i class="fa-solid fa-user-graduate"></i> Dados de Aluno</button>
             <button id="pco-menu-apontamento-adm" onclick="pcoSetView('apontamento-adm')"><i class="fa-solid fa-clipboard-check"></i> Apontamento ADM</button>
+        <button id="pco-menu-assinatura" onclick="pcoSetView('assinatura')"><i class="fa-solid fa-file-signature"></i> Assinatura Digital</button>
         </nav>
         <div class="pco-drawer-foot">
             <button onclick="pcoLogout()"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
@@ -295,6 +296,11 @@
                 </div>
             </section>
 
+            <section class="pco-view" id="pco-view-assinatura">
+                <h2 class="pco-secao-titulo">Assinatura Digital</h2>
+                <div id="pco-assinatura-box"></div>
+            </section>
+
             <section class="pco-view" id="pco-view-apontamento-adm">
                 <h2 class="pco-secao-titulo">Apontamento ADM</h2>
                 <div class="pco-card">
@@ -369,6 +375,7 @@
     </script>
     <script src="campos-pessoa-comuns.js?v=4"></script>
     <script src="foto3x4-visualizar.js?v=1"></script>
+    <script src="assinatura-portal.js?v=7"></script>
     <script src="portal-permissoes.js?v=9"></script>
     <script src="coordenacao.js?v=16"></script>
     <script src="farn-manutencao.js?v=6"></script>

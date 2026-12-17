@@ -207,6 +207,7 @@
             <button id="pf-menu-inicio" class="ativo" onclick="pfSetView('inicio')"><i class="fa-solid fa-house"></i> Início</button>
             <button id="pf-menu-dados" onclick="pfSetView('dados')"><i class="fa-solid fa-id-card"></i> Meus Dados</button>
             <button id="pf-menu-certificados" onclick="pfSetView('certificados')"><i class="fa-solid fa-award"></i> Certificados</button>
+            <button id="pf-menu-assinatura" onclick="pfSetView('assinatura')"><i class="fa-solid fa-file-signature"></i> Assinatura Digital</button>
             <button id="pf-menu-blog" onclick="pfSetView('blog')"><i class="fa-solid fa-newspaper"></i> Blog</button>
         </nav>
         <div class="pf-drawer-foot">
@@ -251,6 +252,10 @@
                     <div class="pf-lista" id="pf-lista-certificados"></div>
                 </div>
             </div>
+            <div class="pf-view" id="pf-view-assinatura">
+                <div class="pf-secao-titulo"><i class="fa-solid fa-file-signature" style="color:#1e40af;margin-right:8px"></i> Assinatura Digital</div>
+                <div id="pf-assinatura-box"></div>
+            </div>
             <div class="pf-view" id="pf-view-blog">
                 <div class="pf-secao-titulo"><i class="fa-solid fa-newspaper" style="color:#1e40af;margin-right:8px"></i> Blog</div>
                 <div class="pf-card"><h2>Notícias</h2>
@@ -294,6 +299,7 @@
             </div>
         </div>
     </div>
-    <script src="portal-formado.js?v=66"></script>
+    <script src="assinatura-portal.js?v=7"></script>
+    <script src="portal-formado.js?v=67"></script>
 </body>
 </html>
