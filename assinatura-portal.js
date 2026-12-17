@@ -118,53 +118,43 @@
   function carregarPdfJs() {
     if (window.pdfjsLib) {
       if (!window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions = {};
-      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc && window.__farnPdfWorkerBlobUrl) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.__farnPdfWorkerBlobUrl;
+      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf/pdf.worker.min.js';
       }
       return Promise.resolve(true);
     }
     if (window.__farnPdfJsPromise) return window.__farnPdfJsPromise;
-    window.__farnPdfJsPromise = (async function () {
+    window.__farnPdfJsPromise = new Promise(function (resolve) {
       var urls = [
+        'js/pdf/pdf.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
         'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
       ];
-      function carregarScript(src) {
-        return new Promise(function (resolve) {
-          var s = document.createElement('script');
-          s.src = src;
-          s.onload = function () { resolve(true); };
-          s.onerror = function () { resolve(false); };
-          document.head.appendChild(s);
-        });
+      var i = 0;
+      function tentar() {
+        if (i >= urls.length) { resolve(false); return; }
+        var src = urls[i++];
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = function () {
+          if (!window.pdfjsLib) { tentar(); return; }
+          if (!window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions = {};
+          // worker local (mesma origem), com fallback para CDN se o arquivo local nao existir
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = src.indexOf('js/pdf/') === 0
+            ? 'js/pdf/pdf.worker.min.js'
+            : (src.indexOf('cdnjs') >= 0
+              ? 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+              : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js');
+          resolve(true);
+        };
+        s.onerror = tentar;
+        document.head.appendChild(s);
       }
-      for (var i = 0; i < urls.length; i++) {
-        var ok = await carregarScript(urls[i]);
-        if (ok && window.pdfjsLib) break;
-      }
-      if (!window.pdfjsLib) return false;
-      // Tenta preparar worker same-origin via blob (evita CORS/cross-origin worker).
-      try {
-        var workerUrls = [
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-          'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
-        ];
-        for (var w = 0; w < workerUrls.length; w++) {
-          try {
-            var r = await fetch(workerUrls[w], { mode: 'cors' });
-            if (!r.ok) continue;
-            var blob = await r.blob();
-            if (window.__farnPdfWorkerBlobUrl) URL.revokeObjectURL(window.__farnPdfWorkerBlobUrl);
-            window.__farnPdfWorkerBlobUrl = URL.createObjectURL(blob);
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.__farnPdfWorkerBlobUrl;
-            break;
-          } catch (e) { /* tenta pr?ximo */ }
-        }
-      } catch (e) { /* segue sem worker */ }
-      return true;
-    })();
+      tentar();
+    });
     return window.__farnPdfJsPromise;
   }
+
 
 
   function montar(opts) {
@@ -429,7 +419,7 @@
         async function renderComPdfJs(opts) {
           var task = window.pdfjsLib.getDocument(opts);
           var pdf = await task.promise;
-          var page = await pdf.getPage(pdf.numPages);
+          var page = await pdf.getPage(1);
           var base = page.getViewport({ scale: 1 });
           var larguraAlvo = Math.max(320, Math.min(((palcoPos.clientWidth || container.clientWidth || 760) - 24), 920));
           var scale = Math.min(1.8, Math.max(0.3, larguraAlvo / base.width));

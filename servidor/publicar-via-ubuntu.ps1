@@ -26,6 +26,8 @@ $arquivos = @(
     'coordenacao.js',
     'ficha-geral-compartilhar.js',
     'index.html',
+    'js/pdf/pdf.min.js',
+    'js/pdf/pdf.worker.min.js',
     'noticias.html',
     'portal-aluno.html',
     'portal-docente.html',
