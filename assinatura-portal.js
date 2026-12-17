@@ -117,36 +117,55 @@
 
   function carregarPdfJs() {
     if (window.pdfjsLib) {
-      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      if (!window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions = {};
+      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc && window.__farnPdfWorkerBlobUrl) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.__farnPdfWorkerBlobUrl;
       }
       return Promise.resolve(true);
     }
     if (window.__farnPdfJsPromise) return window.__farnPdfJsPromise;
-    window.__farnPdfJsPromise = new Promise(function (resolve) {
+    window.__farnPdfJsPromise = (async function () {
       var urls = [
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
         'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
       ];
-      var i = 0;
-      function proximo() {
-        if (i >= urls.length) { resolve(false); return; }
-        var s = document.createElement('script');
-        s.src = urls[i++];
-        s.onload = function () {
-          if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            resolve(true);
-          } else proximo();
-        };
-        s.onerror = proximo;
-        document.head.appendChild(s);
+      function carregarScript(src) {
+        return new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.onload = function () { resolve(true); };
+          s.onerror = function () { resolve(false); };
+          document.head.appendChild(s);
+        });
       }
-      proximo();
-      setTimeout(function () { resolve(!!window.pdfjsLib); }, 8000);
-    });
+      for (var i = 0; i < urls.length; i++) {
+        var ok = await carregarScript(urls[i]);
+        if (ok && window.pdfjsLib) break;
+      }
+      if (!window.pdfjsLib) return false;
+      // Tenta preparar worker same-origin via blob (evita CORS/cross-origin worker).
+      try {
+        var workerUrls = [
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+          'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+        ];
+        for (var w = 0; w < workerUrls.length; w++) {
+          try {
+            var r = await fetch(workerUrls[w], { mode: 'cors' });
+            if (!r.ok) continue;
+            var blob = await r.blob();
+            if (window.__farnPdfWorkerBlobUrl) URL.revokeObjectURL(window.__farnPdfWorkerBlobUrl);
+            window.__farnPdfWorkerBlobUrl = URL.createObjectURL(blob);
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.__farnPdfWorkerBlobUrl;
+            break;
+          } catch (e) { /* tenta pr?ximo */ }
+        }
+      } catch (e) { /* segue sem worker */ }
+      return true;
+    })();
     return window.__farnPdfJsPromise;
   }
+
 
   function montar(opts) {
     css();
@@ -449,16 +468,11 @@
         wrap.className = 'fap-pos-canvas';
         wrap.style.cssText = 'position:relative;display:inline-block;width:' + w + 'px;height:' + h + 'px;max-width:100%;background:#fff;overflow:hidden;';
         if (displayUrl) {
-          var obj = document.createElement('object');
-          obj.data = displayUrl + '#toolbar=0&navpanes=0&view=FitH';
-          obj.type = 'application/pdf';
-          obj.setAttribute('aria-label', 'Pr?via do documento');
-          obj.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
-          var fallbackMsg = document.createElement('div');
-          fallbackMsg.style.cssText = 'padding:24px;color:#64748b;font-size:13px;line-height:1.5';
-          fallbackMsg.textContent = 'Pr?via do PDF n?o dispon?vel neste navegador. Posicione o carimbo sobre a p?gina e confirme (folha A4).';
-          obj.appendChild(fallbackMsg);
-          wrap.appendChild(obj);
+          var iframe = document.createElement('iframe');
+          iframe.src = displayUrl + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH';
+          iframe.title = 'Pr?via do documento';
+          iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
+          wrap.appendChild(iframe);
         } else {
           var vazio = document.createElement('div');
           vazio.style.cssText = 'padding:24px;color:#64748b;font-size:13px';
@@ -540,7 +554,10 @@
         var btnOri = container.querySelector('#fap-pos-orientacao');
         if (btnOri) btnOri.onclick = function () { alternarOrientacao(); };
         bgPos.onclick = function (e) { if (e.target === bgPos) fechar(null); };
-        prepararPreviewPos(fonte).catch(function (e) {
+        setPosMsg('<div class="fap-msg info">Carregando a pr?via do documento...</div>');
+        prepararPreviewPos(fonte).then(function () {
+          if (posCtx) setPosMsg('');
+        }).catch(function (e) {
           setPosMsg('<div class="fap-msg err">Falha ao preparar a pr?via do documento: ' + esc(e.message || e) + '</div>');
         });      });
     }
