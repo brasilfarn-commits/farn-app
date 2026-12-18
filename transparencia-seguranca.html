@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transpar?ncia e Seguran?a - FARN</title>
+    <link rel="icon" type="image/png" href="https://i.ibb.co/1tDYCPjS/BRASAO-FARN.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root{--azul:#2563eb;--azul-escuro:#1e3a8a;--texto:#0f172a;--muted:#64748b;--borda:#e2e8f0;--fundo:#f6f8fc}
+        *{box-sizing:border-box}
+        body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--texto);background:var(--fundo)}
+        .topo{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#1d4ed8 100%);color:#fff;padding:18px 20px}
+        .topo-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+        .marca{display:flex;align-items:center;gap:12px}
+        .marca img{width:46px;height:46px;object-fit:contain}
+        .marca strong{display:block;font-size:18px;letter-spacing:.02em}
+        .marca span{display:block;font-size:12px;color:#bfdbfe;margin-top:2px}
+        .acoes{display:flex;gap:10px;flex-wrap:wrap}
+        .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.25);color:#fff;background:rgba(255,255,255,.08)}
+        .btn:hover{background:rgba(255,255,255,.16)}
+        .btn-claro{background:#fff;color:#1e3a8a;border-color:#fff}
+        .hero{max-width:1100px;margin:28px auto 0;padding:0 20px}
+        .hero-card{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+        .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:999px;margin-bottom:14px}
+        h1{margin:0 0 10px;font-size:clamp(26px,4vw,38px);line-height:1.15;color:#0f172a}
+        .lead{margin:0;color:#475569;font-size:15px;line-height:1.75;max-width:900px}
+        .grid{max-width:1100px;margin:18px auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+        .card{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:20px;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+        .card h2{margin:0 0 10px;font-size:16px;color:#0f172a;display:flex;align-items:center;gap:10px}
+        .card h2 i{color:#1d4ed8;width:18px;text-align:center}
+        .card p,.card li{font-size:13px;line-height:1.75;color:#475569}
+        .card ul{margin:8px 0 0;padding-left:18px}
+        .destaque{grid-column:1/-1;background:linear-gradient(180deg,#f8fbff 0%,#ffffff 100%);border-color:#bfdbfe}
+        .rodape{max-width:1100px;margin:0 auto 28px;padding:0 20px;color:#64748b;font-size:12px;line-height:1.7}
+        .rodape a{color:#1d4ed8;text-decoration:none;font-weight:600}
+        @media(max-width:800px){.grid{grid-template-columns:1fr}.topo-inner{align-items:flex-start}}
+    </style>
+</head>
+<body>
+    <header class="topo">
+        <div class="topo-inner">
+            <div class="marca">
+                <img src="BSLOGO.png" alt="Logo FARN" onerror="this.style.display='none'">
+                <div>
+                    <strong>FARN</strong>
+                    <span>For?a Auxiliar de Resgate Nacional</span>
+                </div>
+            </div>
+            <div class="acoes">
+                <a class="btn" href="index.html"><i class="fa-solid fa-arrow-left"></i> Voltar ao site</a>
+                <a class="btn btn-claro" href="consultar-regularidade.html"><i class="fa-solid fa-qrcode"></i> Consultar regularidade</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-card">
+                <span class="eyebrow"><i class="fa-solid fa-shield-halved"></i> Transpar?ncia e Seguran?a</span>
+                <h1>Compromisso com transpar?ncia, prote??o de dados e seguran?a da informa??o</h1>
+                <p class="lead">Esta p?gina re?ne, de forma objetiva, as pr?ticas adotadas pela FARN para garantir clareza no uso do portal, prote??o das informa??es dos usu?rios e rastreabilidade dos registros e documentos tratados nos sistemas institucionais.</p>
+            </div>
+        </section>
+
+        <section class="grid" aria-label="Informa??es de transpar?ncia e seguran?a">
+            <article class="card">
+                <h2><i class="fa-solid fa-eye"></i> Transpar?ncia</h2>
+                <p>A FARN busca manter informa??es claras sobre identifica??o institucional, canais de contato, acesso aos portais e consulta p?blica de regularidade. Sempre que dispon?vel, documentos e registros podem ser conferidos pelos meios oficiais informados no pr?prio portal.</p>
+                <ul>
+                    <li>Identifica??o institucional e canais oficiais no site.</li>
+                    <li>Consulta p?blica de regularidade por credencial/CPF.</li>
+                    <li>Informa??es de acesso e uso apresentadas de forma direta.</li>
+                </ul>
+            </article>
+
+            <article class="card">
+                <h2><i class="fa-solid fa-user-shield"></i> Prote??o de dados (LGPD)</h2>
+                <p>Os dados pessoais tratados nos cadastros e portais s?o utilizados para finalidades institucionais, como identifica??o, gest?o acad?mica/administrativa, emiss?o de registros e atendimento ao titular.</p>
+                <ul>
+                    <li>Coleta limitada ao necess?rio para a finalidade informada.</li>
+                    <li>Acesso restrito conforme perfil/permiss?o do usu?rio.</li>
+                    <li>Tratamento orientado pela Lei Geral de Prote??o de Dados (Lei n? 13.709/2018).</li>
+                </ul>
+            </article>
+
+            <article class="card">
+                <h2><i class="fa-solid fa-lock"></i> Seguran?a da informa??o</h2>
+                <p>Adotamos medidas t?cnicas e administrativas para proteger os sistemas e reduzir riscos de acesso indevido, altera??o ou perda de informa??es.</p>
+                <ul>
+                    <li>Controle de acesso por autentica??o e perfis de permiss?o.</li>
+                    <li>Registros de auditoria em opera??es sens?veis.</li>
+                    <li>Valida??es de integridade e rastreabilidade de documentos eletr?nicos.</li>
+                </ul>
+            </article>
+
+            <article class="card">
+                <h2><i class="fa-solid fa-file-signature"></i> Assinaturas e documentos eletr?nicos</h2>
+                <p>Quando utilizado o m?dulo de assinatura eletr?nica, o sistema registra evid?ncias do ato (como identifica??o do signat?rio, data/hora, integridade do arquivo e c?digo de valida??o), permitindo confer?ncia posterior da autenticidade.</p>
+                <ul>
+                    <li>C?digo de valida??o para confer?ncia do documento.</li>
+                    <li>Registro de data/hora e evid?ncias do aceite/assinatura.</li>
+                    <li>Verifica??o de integridade do arquivo assinado.</li>
+                </ul>
+            </article>
+
+            <article class="card destaque">
+                <h2><i class="fa-solid fa-circle-info"></i> Canais e responsabilidade</h2>
+                <p>Para d?vidas, solicita??es relacionadas aos seus dados ou informa??es institucionais, utilize os canais oficiais publicados no site da FARN. As informa??es desta p?gina t?m car?ter informativo e podem ser atualizadas para refletir melhorias de processos e de seguran?a.</p>
+            </article>
+        </section>
+    </main>
+
+    <div class="rodape">
+        <p><strong>FARN</strong> &middot; Transpar?ncia e Seguran?a. <a href="index.html">Voltar ? p?gina inicial</a></p>
+    </div>
+</body>
+</html>
