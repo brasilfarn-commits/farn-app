@@ -269,7 +269,7 @@
       + '      <button type="button" class="fap-pos-mini" id="fap-pos-mais" title="Aumentar">+</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-centro">Centralizar</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec fap-pos-ori" id="fap-pos-orientacao" title="Alternar orientação do carimbo">Horizontal</button>'
-      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padrão (7×4 cm)</button>'
+      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padrão (7×3 cm)</button>'
       + '      <span id="fap-pos-tamanho" class="fap-muted"></span>'
       + '    </div>'
       + '    <div class="fap-pos-barra" style="margin-top:8px;justify-content:flex-end">'
@@ -742,6 +742,10 @@
         if (assinado || statusGeral === 'ASSINADO' || statusGeral === 'PARCIALMENTE_ASSINADO') {
           acoes += '<a class="fap-btn fap-btn-sec" href="' + esc((API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(doc.codigo_validacao || '')) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Ver PDF</a>';
         }
+        var podeExcluir = !assinado && (enviado || auto || podeAssinar);
+        if (podeExcluir) {
+          acoes += '<button type="button" class="fap-btn fap-btn-sec" data-excluir="' + esc(doc.id) + '" style="border-color:#fecaca;color:#b91c1c;background:#fff5f5"><i class="fa-solid fa-trash"></i> Excluir</button>';
+        }
         return '<div class="fap-doc' + (enviado ? ' fap-enviado' : '') + '">'
           + '<div class="fap-doc-top">'
           + '  <div><h4>' + esc(doc.titulo || 'Documento') + '</h4><div class="fap-muted" style="margin-top:4px">' + esc(doc.tipo_documento || 'Documento') + (doc.curso_nome ? ' · ' + esc(doc.curso_nome) : '') + '</div></div>'
@@ -763,6 +767,29 @@
           var id = btn.getAttribute('data-assinar');
           var doc = estado.docs.find(function (d) { return String(d.id) === String(id); });
           if (doc) abrirModal(doc);
+        });
+      });
+      lista.querySelectorAll('[data-excluir]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          var id = btn.getAttribute('data-excluir');
+          var doc = estado.docs.find(function (d) { return String(d.id) === String(id); });
+          if (!doc) return;
+          var ok = confirm('Excluir este documento da lista?\n\n' + (doc.titulo || 'Documento') + '\n\nEsta a??o n?o pode ser desfeita.');
+          if (!ok) return;
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...';
+          try {
+            await api('/api/assinatura/portal/documentos/excluir', {
+              method: 'POST',
+              body: JSON.stringify({ documentoId: id, cpf: estado.cpf, perfil: estado.perfil })
+            });
+            setMsg('<div class="fap-msg ok">Documento exclu?do.</div>');
+            await carregar();
+          } catch (e) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-trash"></i> Excluir';
+            setMsg('<div class="fap-msg err">' + esc(e.message || 'Falha ao excluir documento.') + '</div>');
+          }
         });
       });
     }

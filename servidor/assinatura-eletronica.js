@@ -1019,18 +1019,18 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
   const pages = pdfDoc.getPages();
   const pos = (carimboPosicao && typeof carimboPosicao === 'object') ? carimboPosicao : null;
 
-  // paginaEscolhida: respeita a pagina selecionada no portal (1-based).
+  // Pagina escolhida no portal (1-based).
   let paginaNum = Number(pos && pos.pagina);
   if (!Number.isFinite(paginaNum) || paginaNum < 1) paginaNum = pages.length;
   paginaNum = Math.min(Math.max(Math.round(paginaNum), 1), pages.length);
   const page = pages[paginaNum - 1];
 
   const raw = page.getSize();
-  const rot = page.getRotation().angle; // 0, 90, 180, 270 (horario, como no PDF)
+  const rot = page.getRotation().angle;
 
   const CM = 72 / 2.54;
-  const BASE_W = Math.round(7 * CM);
-  const BASE_H = Math.round(4 * CM);
+  const BASE_W = Math.round(7 * CM);  // 7 cm
+  const BASE_H = Math.round(3 * CM);  // 3 cm
 
   // Caixa recebida do portal: coordenadas da pagina COMO O USUARIO VIU,
   // com origem no canto inferior esquerdo da previa.
@@ -1056,7 +1056,7 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
   boxX = Math.min(Math.max(boxX, 4), Math.max(4, visW - boxW - 4));
   boxY = Math.min(Math.max(boxY, 4), Math.max(4, visH - boxH - 4));
 
-  // Converte da previa para o espaco de coordenadas real da pagina do PDF.
+  // Converte da previa para o espaco real da pagina PDF.
   let bx = boxX, by = boxY, bw = boxW, bh = boxH;
   if (rot === 90) {
     bx = raw.width - boxY - boxH; by = boxX; bw = boxH; bh = boxW;
@@ -1066,12 +1066,10 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
     bx = boxY; by = raw.height - boxX - boxW; bw = boxH; bh = boxW;
   }
 
-  // Orientacao visual escolhida: horizontal = 0, vertical = -90 (sentido horario).
   const visual = (pos && pos.orientacao === 'vertical') ? -90 : 0;
-  let angRaw = ((rot + visual) % 360 + 360) % 360; // anti-horario no pdf-lib
+  let angRaw = ((rot + visual) % 360 + 360) % 360;
 
-  // Desenha o carimbo numa pagina temporaria horizontal e depois incorpora
-  // na pagina escolhida com a rotacao/escala corretas.
+  // Carimbo desenhado em pagina temporaria horizontal (7x3cm) e incorporado.
   const stampDoc = await PDFDocument.create();
   const stamp = stampDoc.addPage([BASE_W, BASE_H]);
   const font = await stampDoc.embedFont(StandardFonts.Helvetica);
@@ -1080,68 +1078,101 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
   const qrBuf = await gerarQrPngBuffer(urlValidacao);
   const qr = await stampDoc.embedPng(qrBuf);
 
-  const topo = BASE_H;
-  const E = 1;
+  // Marca d'agua (logo)
+  let wm = null;
+  try {
+    const wmCandidatos = [
+      path.resolve(__dirname, '..', 'BSLOGO.png'),
+      path.resolve(__dirname, '..', 'servidor', 'public', 'BSLOGO.png'),
+      path.resolve(__dirname, 'BSLOGO.png'),
+      path.resolve(process.cwd(), 'BSLOGO.png')
+    ];
+    for (const wp of wmCandidatos) {
+      if (fs.existsSync(wp)) {
+        wm = await stampDoc.embedPng(fs.readFileSync(wp));
+        break;
+      }
+    }
+  } catch (e) { wm = null; }
 
-  // Faixa clara com borda
+  const topo = BASE_H;
+
+  // Fundo
   stamp.drawRectangle({
     x: 0, y: 0, width: BASE_W, height: BASE_H,
-    borderWidth: 0.7, borderColor: rgb(0.15, 0.35, 0.6), color: rgb(0.97, 0.99, 1)
+    borderWidth: 0.7, borderColor: rgb(0.15, 0.35, 0.6), color: rgb(0.975, 0.99, 1)
   });
 
+  // Marca d'agua central
+  if (wm) {
+    const wmMaxH = BASE_H - 8;
+    const wmMaxW = BASE_W - 60;
+    const wmScale = Math.min(wmMaxW / wm.width, wmMaxH / wm.height);
+    const wmW = wm.width * wmScale;
+    const wmH = wm.height * wmScale;
+    stamp.drawImage(wm, {
+      x: (BASE_W - wmW) / 2,
+      y: (BASE_H - wmH) / 2,
+      width: wmW,
+      height: wmH,
+      opacity: 0.10
+    });
+  }
+
   // QR a direita
-  const qrSize = 44 * E;
-  const qrX = BASE_W - qrSize - 6 * E;
-  const qrY = topo - qrSize - 6 * E;
+  const qrSize = 34;
+  const qrX = BASE_W - qrSize - 4;
+  const qrY = topo - qrSize - 8;
   stamp.drawImage(qr, { x: qrX, y: qrY, width: qrSize, height: qrSize });
-  stamp.drawText('Validar', { x: qrX + 12 * E, y: qrY - 8 * E, size: 5 * E, font, color: rgb(0.2, 0.2, 0.2) });
+  stamp.drawText('Validar', { x: qrX + 6, y: qrY - 6, size: 4, font, color: rgb(0.2, 0.2, 0.2) });
 
   // Assinatura manuscrita a esquerda
-  const sigMaxW = 58 * E;
-  const sigMaxH = 26 * E;
+  const sigMaxW = 44;
+  const sigMaxH = 18;
   const sigScale = Math.min(sigMaxW / png.width, sigMaxH / png.height, 1);
   const sigW = png.width * sigScale;
   const sigH = png.height * sigScale;
-  stamp.drawImage(png, { x: 6 * E, y: topo - sigH - 16 * E, width: sigW, height: sigH });
+  stamp.drawImage(png, { x: 4, y: topo - sigH - 10, width: sigW, height: sigH });
   stamp.drawLine({
-    start: { x: 6 * E, y: topo - sigH - 19 * E },
-    end: { x: 64 * E, y: topo - sigH - 19 * E },
-    thickness: 0.5 * E, color: rgb(0.3, 0.3, 0.3)
+    start: { x: 4, y: topo - sigH - 12 },
+    end: { x: 50, y: topo - sigH - 12 },
+    thickness: 0.4, color: rgb(0.3, 0.3, 0.3)
   });
   stamp.drawText('Assinatura do signatario', {
-    x: 6 * E, y: topo - sigH - 27 * E, size: 5 * E, font,
-    color: rgb(0.25, 0.25, 0.25), maxWidth: 58 * E
+    x: 4, y: topo - sigH - 18, size: 3.8, font,
+    color: rgb(0.25, 0.25, 0.25), maxWidth: 48
   });
 
-  // Carimbo estilo Gov.br
+  // Texto do carimbo
   const carimbo = textoCarimbo({ nome: signatario.nome_completo, cpf: signatario.cpf, dataHoraUtc, dataHoraLocal, urlValidacao });
-  const meioX = 70 * E;
-  const meioLargura = BASE_W - 124 * E;
+  const meioX = 54;
+  const meioLargura = BASE_W - 96;
   stamp.drawText('ASSINATURA ELETRONICA', {
-    x: meioX, y: topo - 10 * E, size: 6.2 * E, font: fontBold,
+    x: meioX, y: topo - 9, size: 5.5, font: fontBold,
     color: rgb(0.1, 0.28, 0.55), maxWidth: meioLargura
   });
+  const nomeLinha = String(signatario.nome_completo || '').trim() + ' - CPF ' + formatarCpf(signatario.cpf);
   const linhasCompactas = [
     'Assinado digitalmente',
-    String(signatario.nome_completo || '') + ' - CPF ' + formatarCpf(signatario.cpf),
+    nomeLinha,
     'Data: ' + dataHoraLocal,
     'Codigo: ' + codigoValidacao
   ];
-  let y = topo - 20 * E;
+  let y = topo - 17;
   for (const linha of linhasCompactas) {
-    const isNome = linha.includes('CPF');
+    const isNome = linha.indexOf('CPF') >= 0;
     stamp.drawText(linha, {
-      x: meioX, y, size: (isNome ? 5.1 : 5.3) * E, font: isNome ? fontBold : font,
+      x: meioX, y, size: isNome ? 4.2 : 4.3, font: isNome ? fontBold : font,
       color: rgb(0.1, 0.1, 0.1), maxWidth: meioLargura
     });
-    y -= 8 * E;
+    y -= 7;
   }
 
   // Rodape tecnico
   const rodape = 'SHA-256: ' + String(hashSha256Atual || '').slice(0, 16) + '... | ' + codigoValidacao;
   stamp.drawText(rodape, {
-    x: 6 * E, y: 5 * E, size: 4.6 * E, font, color: rgb(0.25, 0.25, 0.25),
-    maxWidth: BASE_W - 12 * E
+    x: 4, y: 3, size: 3.8, font, color: rgb(0.25, 0.25, 0.25),
+    maxWidth: BASE_W - 8
   });
 
   const stampBytes = await stampDoc.save({ useObjectStreams: false });
@@ -1155,21 +1186,13 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
     xScale = bw / BASE_W;
     yScale = bh / BASE_H;
   }
-  if (angRaw === 0) {
-    drawX = bx; drawY = by;
-  } else if (angRaw === 90) {
-    drawX = bx + bw; drawY = by;
-  } else if (angRaw === 180) {
-    drawX = bx + bw; drawY = by + bh;
-  } else {
-    drawX = bx; drawY = by + bh;
-  }
+  if (angRaw === 0) { drawX = bx; drawY = by; }
+  else if (angRaw === 90) { drawX = bx + bw; drawY = by; }
+  else if (angRaw === 180) { drawX = bx + bw; drawY = by + bh; }
+  else { drawX = bx; drawY = by + bh; }
 
-  page.drawPage(embedded, {
-    x: drawX, y: drawY, xScale, yScale, rotate: degrees(angRaw)
-  });
+  page.drawPage(embedded, { x: drawX, y: drawY, xScale, yScale, rotate: degrees(angRaw) });
 
-  // Metadados PDF
   pdfDoc.setSubject('Documento com assinatura eletronica avancada - FARN');
   pdfDoc.setKeywords(['FARN', 'assinatura-eletronica', 'SHA-256', codigoValidacao]);
   pdfDoc.setProducer('FARN Assinatura Eletronica (pdf-lib)');
@@ -1624,6 +1647,52 @@ async function handle(req, res, url, p) {
       return json(res, { ok: true, documentos: docs.map(function (d) {
         return Object.assign({}, d, { enviadoPorMim: true, signatario_status: d.status, papel: 'REMETENTE' });
       }) }), true;
+    }
+
+    // Excluir documento do portal (quem enviou ou o pr?prio signat?rio pendente)
+    if (req.method === 'POST' && p === '/api/assinatura/portal/documentos/excluir') {
+      const body = await lerCorpo(req);
+      const cpf = soDigitos(body.cpf || url.searchParams.get('cpf') || '');
+      const documentoId = String(body.documentoId || '').trim();
+      if (cpf.length !== 11) return json(res, { ok: false, erro: 'CPF invalido.' }, 400), true;
+      if (!documentoId) return json(res, { ok: false, erro: 'documentoId obrigatorio.' }, 400), true;
+
+      const doc = sql.docPorId.get(documentoId);
+      if (!doc) return json(res, { ok: false, erro: 'Documento nao encontrado.' }, 404), true;
+
+      const signatarios = sql.signatariosDoDocumento.all(documentoId);
+      const ehCriador = soDigitos(doc.criado_por_cpf) === cpf;
+      const meu = signatarios.find(s => soDigitos(s.cpf) === cpf);
+      if (!ehCriador && !meu) return json(res, { ok: false, erro: 'Sem permissao para excluir este documento.' }, 403), true;
+
+      const alguemAssinou = signatarios.some(s => String(s.status || '').toUpperCase() === 'ASSINADO');
+      if (alguemAssinou || String(doc.status || '').toUpperCase() === 'ASSINADO' || String(doc.status || '').toUpperCase() === 'PARCIALMENTE_ASSINADO') {
+        return json(res, { ok: false, erro: 'Documento ja assinado nao pode ser excluido.' }, 409), true;
+      }
+
+      const apagarArquivos = [];
+      for (const c of [doc.arquivo_original_path, doc.arquivo_assinado_path, doc.manifesto_path]) {
+        if (c) apagarArquivos.push(path.join(cfg.DIR_ARQUIVOS, c));
+      }
+
+      auditar({
+        entidade_tipo: 'DOCUMENTO', entidade_id: documentoId, documento_id: documentoId,
+        acao: 'DOCUMENTO_EXCLUIDO_PORTAL', resultado: 'OK',
+        ator_tipo: 'USUARIO', ator_cpf: cpf,
+        ip_publico: ipDoReq(req), user_agent: String(req.headers['user-agent'] || ''),
+        dispositivo: dispositivoDoReq(req), origem: body.origem || 'PORTAL',
+        detalhes: { titulo: doc.titulo, codigo: doc.codigo_validacao }
+      });
+
+      db.prepare('DELETE FROM assinatura_auditoria WHERE documento_id = ?').run(documentoId);
+      db.prepare('DELETE FROM documentos_signatarios WHERE documento_id = ?').run(documentoId);
+      db.prepare('DELETE FROM documentos_eletronicos WHERE id = ?').run(documentoId);
+
+      for (const abs of apagarArquivos) {
+        try { if (abs && fs.existsSync(abs)) fs.unlinkSync(abs); } catch (e) { /* ignora */ }
+      }
+
+      return json(res, { ok: true, documentoId, mensagem: 'Documento excluido.' }), true;
     }
 
     // Enviar documento para a instituicao: sem token de API, mas exige
