@@ -28,7 +28,7 @@
     return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#f1f5f9;color:#475569">' + esc(s || '-') + '</span>';
   }
   function linkValidar(codigo, rotulo) {
-    return '<a class="fap-btn fap-btn-sec" href="' + esc((API || '') + '/?validar=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener"><i class="fa-solid fa-circle-check"></i> ' + esc(rotulo || 'Validar') + '</a>';
+      var url = (API || '') + '/transparencia-seguranca.html?codigo=' + encodeURIComponent(codigo || '');
   }
 
   function css() {
@@ -306,7 +306,7 @@
 
     function setPosMsg(html) { container.querySelector('#fap-pos-msg').innerHTML = html || ''; }
     function proporcaoPos() {
-      // carimbo padr?o 7cm (largura) x 2cm (altura) na horizontal
+      // carimbo padrão 7cm (largura) x 2cm (altura) na horizontal
       return (posCtx && posCtx.orientacao === 'vertical') ? (7 / 2) : (2 / 7);
     }
     function atualizarRotuloPos() {
@@ -743,7 +743,7 @@
         if (assinado || statusGeral === 'ASSINADO' || statusGeral === 'PARCIALMENTE_ASSINADO') {
           acoes += '<a class="fap-btn fap-btn-sec" href="' + esc((API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(doc.codigo_validacao || '')) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Ver PDF</a>';
         }
-        // Excluir: pr?prios (responsabilidade pr?pria) mesmo j? assinados; enviados/pendentes n?o assinados tamb?m.
+        // Excluir: próprios (responsabilidade própria) mesmo já assinados; enviados/pendentes não assinados também.
         var podeExcluir = auto || (!assinado && (enviado || podeAssinar));
         if (podeExcluir) {
           acoes += '<button type="button" class="fap-btn fap-btn-sec" data-excluir="' + esc(doc.id) + '" style="border-color:#fecaca;color:#b91c1c;background:#fff5f5"><i class="fa-solid fa-trash"></i> Excluir</button>';
@@ -778,9 +778,9 @@
           if (!doc) return;
           var msgConfirm = 'Excluir este documento da lista?\n\n' + (doc.titulo || 'Documento');
           if (String(doc.origem_fluxo || '').toUpperCase() === 'USUARIO_PARA_PROPRIO' && (String(doc.status || '').toUpperCase() === 'ASSINADO' || String(doc.signatario_status || '').toUpperCase() === 'ASSINADO')) {
-            msgConfirm += '\n\nEste documento foi assinado por responsabilidade pr?pria. A exclus?o remove o registro e o arquivo assinado.';
+            msgConfirm += '\n\nEste documento foi assinado por responsabilidade própria. A exclusão remove o registro e o arquivo assinado.';
           }
-          msgConfirm += '\n\nEsta a??o n?o pode ser desfeita.';
+          msgConfirm += '\n\nEsta ação não pode ser desfeita.';
           var ok = confirm(msgConfirm);
           if (!ok) return;
           btn.disabled = true;
@@ -790,7 +790,7 @@
               method: 'POST',
               body: JSON.stringify({ documentoId: id, cpf: estado.cpf, perfil: estado.perfil })
             });
-            setMsg('<div class="fap-msg ok">Documento exclu?do.</div>');
+            setMsg('<div class="fap-msg ok">Documento excluído.</div>');
             await carregar();
           } catch (e) {
             btn.disabled = false;
@@ -851,7 +851,7 @@
       var pin = String(container.querySelector('#fap-pin').value || '').trim();
       var ok = container.querySelector('#fap-confirmo').checked;
       if (!pin) { setModalMsg('<div class="fap-msg err">Informe seu PIN de assinatura.</div>'); return; }
-      if (!ok) { setModalMsg('<div class="fap-msg err">Confirme a declara??o de concord?ncia para assinar.</div>'); return; }
+      if (!ok) { setModalMsg('<div class="fap-msg err">Confirme a declaração de concordância para assinar.</div>'); return; }
       var btn = container.querySelector('#fap-btn-confirmar');
       btn.disabled = true; btn.textContent = 'Posicionando...';
       setModalMsg('');
@@ -859,7 +859,7 @@
         var fonte = urlPdfDocumento(docAtual);
         var posicao = await abrirPosicionamento(fonte || null);
         if (!posicao) {
-          setModalMsg('<div class="fap-msg info">Posicionamento cancelado. O documento n?o foi assinado.</div>');
+          setModalMsg('<div class="fap-msg info">Posicionamento cancelado. O documento não foi assinado.</div>');
           return;
         }
         btn.disabled = true; btn.textContent = 'Assinando...';
@@ -876,7 +876,7 @@
           })
         });
         var codigo = (j && j.codigoValidacao) || (docAtual && docAtual.codigo_validacao) || '';
-        setModalMsg('<div class="fap-msg ok"><b>Documento assinado com sucesso.</b> C?digo ?nico: ' + esc(codigo)
+        setModalMsg('<div class="fap-msg ok"><b>Documento assinado com sucesso.</b> Código único: ' + esc(codigo)
           + '<div class="fap-codigo">' + esc(codigo) + '</div>'
           + '<div class="fap-actions" style="margin-top:10px">' + linkValidar(codigo, 'Consultar autenticidade no site') + '</div></div>');
         setTimeout(function () { fecharModal(); carregar(); carregarStatusCadastro(); }, 1400);
@@ -894,10 +894,10 @@
       var ok = container.querySelector('#fap-env-confirmo').checked;
       var proprio = container.querySelector('#fap-env-modo').value === 'PROPRIO';
       var endpoint = proprio ? '/api/assinatura/portal/autoassinatura' : '/api/assinatura/portal/documentos';
-      if (!titulo) { setEnviarMsg('<div class="fap-msg err">Informe o t?tulo do documento.</div>'); return; }
+      if (!titulo) { setEnviarMsg('<div class="fap-msg err">Informe o título do documento.</div>'); return; }
       if (!file || !/\.pdf$/i.test(file.name)) { setEnviarMsg('<div class="fap-msg err">Selecione um arquivo PDF.</div>'); return; }
       if (!pin) { setEnviarMsg('<div class="fap-msg err">Informe seu PIN de assinatura.</div>'); return; }
-      if (!ok) { setEnviarMsg('<div class="fap-msg err">' + (proprio ? 'Confirme a autodeclara??o para assinar.' : 'Confirme a declara??o para enviar.') + '</div>'); return; }
+      if (!ok) { setEnviarMsg('<div class="fap-msg err">' + (proprio ? 'Confirme a autodeclaração para assinar.' : 'Confirme a declaração para enviar.') + '</div>'); return; }
       var btn = container.querySelector('#fap-btn-enviar-confirmar');
       btn.disabled = true; btn.textContent = 'Preparando...';
       setEnviarMsg('<div class="fap-msg info">Lendo o documento...</div>');
@@ -908,7 +908,7 @@
         setEnviarMsg('<div class="fap-msg info">Posicione o carimbo no documento e confirme para continuar.</div>');
         var posicao = await abrirPosicionamento('data:application/pdf;base64,' + b64);
         if (!posicao) {
-          setEnviarMsg('<div class="fap-msg info">Posicionamento cancelado. O documento n?o foi enviado/assinado.</div>');
+          setEnviarMsg('<div class="fap-msg info">Posicionamento cancelado. O documento não foi enviado/assinado.</div>');
           btn.disabled = false; btn.textContent = proprio ? 'Assinar agora com PIN' : 'Enviar com PIN';
           return;
         }
@@ -939,7 +939,7 @@
         if (proprio) {
           acoes += '<a class="fap-btn fap-btn-sec" href="' + esc((API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Ver PDF assinado</a>';
         }
-        setEnviarMsg('<div class="fap-msg ok"><b>' + (proprio ? 'Documento autoassinado por voc?. Voc? ? o respons?vel pela assinatura.' : 'Documento enviado ? institui??o.') + '</b> C?digo ?nico: ' + esc(codigo)
+        setEnviarMsg('<div class="fap-msg ok"><b>' + (proprio ? 'Documento autoassinado por você. Você é o responsável pela assinatura.' : 'Documento enviado à instituição.') + '</b> Código único: ' + esc(codigo)
           + '<div class="fap-codigo">' + esc(codigo) + '</div>'
           + '<div class="fap-actions" style="margin-top:10px">' + acoes + '</div></div>');
         setTimeout(function () { fecharEnviar(); carregar(); }, 1800);

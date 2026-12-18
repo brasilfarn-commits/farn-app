@@ -225,7 +225,7 @@
             + '<div class="faad-codigo2">' + esc(codigo || '-') + '</div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
             + (pendente ? '<button type="button" class="faad-mini faad-btn-primary" data-rec-assinar="' + esc(d.id) + '"><i class="fa-solid fa-pen-nib"></i> Assinar</button>' : '')
-            + (codigo ? '<a class="faad-mini faad-btn-sec" style="text-decoration:none" href="' + esc(API + '/?validar=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Consultar autenticidade</a>' : '')
+            + (codigo ? '<a class="faad-mini faad-btn-sec" style="text-decoration:none" href="' + esc((API||'') + '/transparencia-seguranca.html?codigo=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Consultar autenticidade</a>' : '')
             + (podeExcluir ? '<button type="button" class="faad-mini faad-btn-danger" data-rec-excluir="' + esc(d.id) + '"><i class="fa-solid fa-trash"></i> Excluir</button>' : '')
             + '</div></div>';
         }).join('');
@@ -234,7 +234,7 @@
             var id = b.getAttribute('data-rec-assinar');
             var d = docs.find(function (x) { return String(x.id) === String(id); });
             docRecAtual = d || null;
-            box.querySelector('#faad-pin-doc').innerHTML = d ? ('<b>' + esc(d.titulo || 'Documento') + '</b><br>C?digo ?nico: ' + esc(d.codigo_validacao || '-')) : 'Documento';
+            box.querySelector('#faad-pin-doc').innerHTML = d ? ('<b>' + esc(d.titulo || 'Documento') + '</b><br>Código único: ' + esc(d.codigo_validacao || '-')) : 'Documento';
             box.querySelector('#faad-pin').value = '';
             setPinMsg('');
             box.querySelector('#faad-pin-bg').classList.add('aberto');
@@ -248,9 +248,9 @@
             if (!d) return;
             var msgConfirm = 'Excluir este documento da lista?\n\n' + (d.titulo || 'Documento');
             if (String(d.origem_fluxo || '').toUpperCase() === 'USUARIO_PARA_PROPRIO' && (String(d.status || '').toUpperCase() === 'ASSINADO' || String(d.signatario_status || '').toUpperCase() === 'ASSINADO')) {
-              msgConfirm += '\n\nEste documento foi assinado por responsabilidade pr?pria. A exclus?o remove o registro e o arquivo assinado.';
+              msgConfirm += '\n\nEste documento foi assinado por responsabilidade própria. A exclusão remove o registro e o arquivo assinado.';
             }
-            msgConfirm += '\n\nEsta a??o n?o pode ser desfeita.';
+            msgConfirm += '\n\nEsta ação não pode ser desfeita.';
             if (!confirm(msgConfirm)) return;
             b.disabled = true;
             b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...';
@@ -285,9 +285,9 @@
           body: JSON.stringify({ documentoId: docRecAtual.id, cpf: cpfInstituicao(), pin: pin, nome: (typeof currentUserData !== 'undefined' && currentUserData && (currentUserData.nome || currentUserData.nomeCompleto)) || docRecAtual.pessoa_titular_nome || '', origem: 'ADMIN' })
         });
         var codigo = (j && j.codigoValidacao) || (docRecAtual && docRecAtual.codigo_validacao) || '';
-        setPinMsg('<div class="faad-msg ok"><b>Assinado com sucesso.</b> Código único: ' + esc(codigo)
+          setPinMsg('<div class="faad-msg ok"><b>Assinado com sucesso.</b> Código único: ' + esc(codigo)
           + '<div class="faad-codigo">' + esc(codigo) + '</div>'
-          + '<a class="faad-btn faad-btn-sec" style="text-decoration:none;margin-top:8px" href="' + esc(API + '/?validar=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Consultar autenticidade no site</a></div>');
+          + '<a class="faad-btn faad-btn-sec" style="text-decoration:none;margin-top:8px" href="' + esc((API||'') + '/transparencia-seguranca.html?codigo=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Consultar autenticidade no site</a></div>');
         setTimeout(function () { box.querySelector('#faad-pin-bg').classList.remove('aberto'); docRecAtual = null; carregarRecebidos(); }, 1600);
       } catch (e) {
         setPinMsg('<div class="faad-msg err">' + esc(e.message || 'Falha ao assinar.') + '</div>');
@@ -357,7 +357,7 @@
         setResultado('<div class="faad-msg ok">Código de validação gerado. O documento já aparece para os signatários no portal.</div>'
           + '<div class="faad-codigo">' + esc(codigo) + '</div>'
           + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
-          + '  <a class="faad-btn faad-btn-sec" style="text-decoration:none" href="' + esc(API + '/?validar=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Validar publicamente</a>'
+          + '  <a class="faad-btn faad-btn-sec" style="text-decoration:none" href="' + esc((API||'') + '/transparencia-seguranca.html?codigo=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Validar publicamente</a>'
           + '  <a class="faad-btn faad-btn-sec" style="text-decoration:none" href="' + esc(API + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(codigo)) + '" target="_blank" rel="noopener">Ver PDF original</a>'
           + '</div>');
       } catch (e) {
