@@ -36,17 +36,28 @@
         .card ul{margin:8px 0 0;padding-left:18px}
         .destaque{grid-column:1/-1;background:linear-gradient(180deg,#f8fbff 0%,#ffffff 100%);border-color:#bfdbfe}
         .consulta{grid-column:1/-1}
-        .consulta-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-        .consulta-form input{flex:1 1 260px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px}
-        .consulta-form button{padding:12px 18px;border:0;border-radius:10px;background:#1e5aa8;color:#fff;font-size:14px;font-weight:800;cursor:pointer}
-        .consulta-form button:hover{background:#174a8b}
-        .consulta-form button:disabled{opacity:.7;cursor:not-allowed}
+        .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+        .tab{padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:13px;font-weight:700;cursor:pointer}
+        .tab.ativa{background:#1e5aa8;color:#fff;border-color:#1e5aa8}
+        .painel{display:none;margin-top:14px}
+        .painel.ativo{display:block}
+        .linha-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+        .linha-form input[type=text]{flex:1 1 260px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px}
+        .linha-form input[type=file]{flex:1 1 260px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#fff}
+        .acao{padding:12px 18px;border:0;border-radius:10px;background:#1e5aa8;color:#fff;font-size:14px;font-weight:800;cursor:pointer}
+        .acao:hover{background:#174a8b}
+        .acao.sec{background:#e2e8f0;color:#0f172a}
+        .acao:disabled{opacity:.7;cursor:not-allowed}
         .resultado{margin-top:14px;display:none;padding:14px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;font-size:13px;line-height:1.7;color:#334155}
         .resultado.ok{display:block;border-color:#bbf7d0;background:#ecfdf5;color:#166534}
         .resultado.err{display:block;border-color:#fecaca;background:#fef2f2;color:#991b1b}
         .resultado.info{display:block;border-color:#bfdbfe;background:#eff6ff;color:#1e40af}
         .resultado .linha{margin:4px 0}
         .resultado a{color:#1d4ed8;font-weight:700}
+        .qr-box{margin-top:12px;display:none;padding:12px;border:1px dashed #93c5fd;border-radius:12px;background:#f8fbff}
+        .qr-video{width:min(100%,420px);max-height:320px;border-radius:10px;background:#0f172a;display:block}
+        .qr-status{margin-top:8px;font-size:12px;color:#475569}
+        .nota{font-size:12px;color:#64748b;margin-top:8px;line-height:1.6}
         .rodape{max-width:1100px;margin:0 auto 28px;padding:0 20px;color:#64748b;font-size:12px;line-height:1.7}
         .rodape a{color:#1d4ed8;text-decoration:none;font-weight:600}
         @media(max-width:800px){.grid{grid-template-columns:1fr}.topo-inner{align-items:flex-start}}
@@ -79,18 +90,51 @@
         <section class="grid" aria-label="Informações de transparência e segurança">
             <article class="card consulta" id="consulta-autenticidade">
                 <h2><i class="fa-solid fa-file-circle-check"></i> Consultar autenticidade de documento assinado</h2>
-                <p>Informe o código único de autenticidade do documento para verificar a validade da assinatura eletrônica.</p>
-                <div class="consulta-form">
-                    <input id="codigo-autenticidade" type="text" placeholder="Ex.: FARN-2026-XXXXXXXX" autocomplete="off">
-                    <button id="btn-consultar" type="button"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+                <p>Valide um documento assinado pela FARN por código, leitura de QR Code ou envio do arquivo PDF.</p>
+
+                <div class="tabs" role="tablist" aria-label="Modo de consulta">
+                    <button type="button" class="tab ativa" data-tab="codigo"><i class="fa-solid fa-keyboard"></i> Código</button>
+                    <button type="button" class="tab" data-tab="qrcode"><i class="fa-solid fa-qrcode"></i> QR Code</button>
+                    <button type="button" class="tab" data-tab="anexo"><i class="fa-solid fa-paperclip"></i> Anexo (PDF)</button>
                 </div>
+
+                <div class="painel ativo" id="painel-codigo">
+                    <p class="nota">Informe o código único de autenticidade impresso no documento.</p>
+                    <div class="linha-form">
+                        <input id="codigo-autenticidade" type="text" placeholder="Ex.: FARN-2026-XXXXXXXX" autocomplete="off">
+                        <button id="btn-consultar" class="acao" type="button"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+                    </div>
+                </div>
+
+                <div class="painel" id="painel-qrcode">
+                    <p class="nota">Aponte a câmera para o QR Code do documento. Ao ler, a consulta será feita automaticamente.</p>
+                    <div class="linha-form">
+                        <button id="btn-qr" class="acao" type="button"><i class="fa-solid fa-camera"></i> Iniciar leitura por QR Code</button>
+                        <button id="btn-qr-parar" class="acao sec" type="button" style="display:none"><i class="fa-solid fa-stop"></i> Parar</button>
+                    </div>
+                    <div id="qr-box" class="qr-box">
+                        <video id="qr-video" class="qr-video" autoplay playsinline muted></video>
+                        <canvas id="qr-canvas" style="display:none"></canvas>
+                        <div id="qr-status" class="qr-status">Aguardando câmera...</div>
+                    </div>
+                </div>
+
+                <div class="painel" id="painel-anexo">
+                    <p class="nota">Envie o PDF assinado para conferir se o arquivo corresponde exatamente ao documento oficial (validação por hash SHA-256).</p>
+                    <div class="linha-form">
+                        <input id="arquivo-pdf" type="file" accept="application/pdf,.pdf">
+                        <button id="btn-validar-arquivo" class="acao" type="button"><i class="fa-solid fa-file-shield"></i> Validar anexo</button>
+                    </div>
+                </div>
+
                 <div id="resultado-autenticidade" class="resultado"></div>
             </article>
+
             <article class="card">
                 <h2><i class="fa-solid fa-eye"></i> Transparência</h2>
                 <p>A FARN busca manter informações claras sobre identificação institucional, canais de contato, acesso aos portais e consulta pública de regularidade. Sempre que disponível, documentos e registros podem ser conferidos pelos meios oficiais informados no próprio portal.</p>
                 <ul>
-                    <li>Identificação institucional e canais oficiais no site.</li>
+                    <li>Identifica??o institucional e canais oficiais no site.</li>
                     <li>Consulta pública de regularidade por credencial/CPF.</li>
                     <li>Informações de acesso e uso apresentadas de forma direta.</li>
                 </ul>
@@ -106,7 +150,7 @@
             </article>
             <article class="card">
                 <h2><i class="fa-solid fa-lock"></i> Segurança da informação</h2>
-                <p>Adotamos medidas técnicas e administrativas para proteger os sistemas e reduzir riscos de acesso indevido, alteração ou perda de informações.</p>
+                <p>Adotamos medidas técnicas e administrativas para proteger os sistemas e reduzir riscos de acesso indevido, altera??o ou perda de informações.</p>
                 <ul>
                     <li>Controle de acesso por autenticação e perfis de permissão.</li>
                     <li>Registros de auditoria em operações sensíveis.</li>
@@ -129,56 +173,200 @@
         </section>
     </main>
     <div class="rodape">
-        <p><strong>FARN</strong> &middot; Transparência e Segurança. <a href="index.html">Voltar ? página inicial</a></p>
+        <p><strong>FARN</strong> &middot; Transparência e Segurança. <a href="index.html">Voltar à página inicial</a></p>
     </div>
+
+    <script src="jsQR.min.js"></script>
     <script>
     (function(){
       var API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8787' : '';
       var input = document.getElementById('codigo-autenticidade');
       var btn = document.getElementById('btn-consultar');
       var out = document.getElementById('resultado-autenticidade');
+      var btnQr = document.getElementById('btn-qr');
+      var btnQrParar = document.getElementById('btn-qr-parar');
+      var qrBox = document.getElementById('qr-box');
+      var qrVideo = document.getElementById('qr-video');
+      var qrCanvas = document.getElementById('qr-canvas');
+      var qrStatus = document.getElementById('qr-status');
+      var inputArquivo = document.getElementById('arquivo-pdf');
+      var btnArquivo = document.getElementById('btn-validar-arquivo');
+      var qr = { stream:null, raf:0, ativo:false, detector:null, detectorTentado:false, ultimo:0 };
+
       function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
       function fmtData(iso){ if(!iso) return '-'; try{ var d=new Date(iso); return isNaN(d.getTime())?String(iso):d.toLocaleString('pt-BR',{timeZone:'America/Recife'}); }catch(e){ return String(iso);} }
       function show(tipo, html){ out.className = 'resultado ' + tipo; out.innerHTML = html; }
-      async function consultar(){
-        var codigo = String(input.value || '').trim();
+
+      function ativarTab(nome){
+        document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('ativa', b.getAttribute('data-tab')===nome); });
+        document.querySelectorAll('.painel').forEach(function(p){ p.classList.toggle('ativo', p.id === 'painel-' + nome); });
+        if(nome !== 'qrcode') pararQr();
+      }
+      document.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click', function(){ ativarTab(b.getAttribute('data-tab')); }); });
+
+      function extrairCodigo(texto){
+        var s = String(texto || '').trim();
+        if(!s) return '';
+        var m = s.match(/[?&](?:codigo|code|validar)=([^&#]+)/i);
+        if(m){ try{ return decodeURIComponent(m[1]).trim(); }catch(e){ return m[1].trim(); } }
+        m = s.match(/\/validar\/([^\/?#]+)/i);
+        if(m){ try{ return decodeURIComponent(m[1]).trim(); }catch(e){ return m[1].trim(); } }
+        try{ var u=new URL(s); var p=u.pathname.split('/').filter(Boolean); var ult=p[p.length-1]||''; if(/^FARN-/i.test(ult)) return decodeURIComponent(ult); }catch(e){}
+        return s;
+      }
+
+      function renderDoc(doc, extraHtml){
+        var titulo = doc.titulo || 'Documento';
+        var status = doc.status || '-';
+        var cod = doc.codigoValidacao || doc.codigo_validacao || '-';
+        var quando = doc.assinadoEm || doc.assinado_em || doc.concluidoEm || doc.concluido_em || null;
+        var hash = doc.hashSha256 || doc.hash_sha256 || doc.arquivo_assinado_sha256 || doc.hashAtualSha256 || '';
+        var baixar = (doc && (API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(cod));
+        return '<b><i class="fa-solid fa-circle-check"></i> Documento autêntico</b>'
+          + (extraHtml || '')
+          + '<div class="linha"><b>Título:</b> ' + esc(titulo) + '</div>'
+          + '<div class="linha"><b>Código:</b> ' + esc(cod) + '</div>'
+          + '<div class="linha"><b>Status:</b> ' + esc(String(status).replace(/_/g,' ')) + '</div>'
+          + '<div class="linha"><b>Data:</b> ' + esc(fmtData(quando)) + '</div>'
+          + (hash ? '<div class="linha"><b>Hash SHA-256:</b> ' + esc(String(hash)) + '</div>' : '')
+          + '<div class="linha" style="margin-top:10px"><a href="' + esc(baixar) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Abrir PDF assinado</a></div>';
+      }
+
+      async function consultarCodigo(codigo, origem){
+        codigo = String(codigo || input.value || '').trim();
         if(!codigo){ show('err','Informe o código de autenticidade.'); return; }
+        input.value = codigo;
         btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Consultando...';
-        show('info','Consultando documento...');
+        show('info', origem === 'qr' ? 'QR Code lido. Consultando documento...' : 'Consultando documento...');
         try{
           var r = await fetch(API + '/api/assinatura/publico/validar?codigo=' + encodeURIComponent(codigo));
           var j = await r.json();
-          if(!r.ok || !j || j.ok === false || j.valido === false){
-            var msg = (j && (j.erro || j.mensagem || j.message)) || 'Documento não encontrado ou inválido.';
+          if(!r.ok || !j || j.ok === false || j.encontrado === false || j.valido === false){
+            var msg = (j && (j.erro || j.mensagem || j.message || j.motivo)) || 'Documento não encontrado ou inválido.';
             show('err', '<b>Não foi possível validar.</b><div class="linha">' + esc(msg) + '</div>');
             return;
           }
           var doc = j.documento || j.doc || j;
-          var titulo = doc.titulo || j.titulo || 'Documento';
-          var status = doc.status || j.status || '-';
-          var cod = doc.codigoValidacao || doc.codigo_validacao || codigo;
-          var quando = doc.assinadoEm || doc.assinado_em || doc.concluidoEm || doc.concluido_em || j.assinadoEm || j.assinado_em;
-          var hash = doc.hashSha256 || doc.hash_sha256 || doc.arquivo_assinado_sha256 || j.hashSha256 || '';
-          var baixar = (j.links && j.links.baixarPdfAssinado) || ((API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(cod));
-          var html = '<b><i class="fa-solid fa-circle-check"></i> Documento autêntico</b>'
-            + '<div class="linha"><b>Título:</b> ' + esc(titulo) + '</div>'
-            + '<div class="linha"><b>Código:</b> ' + esc(cod) + '</div>'
-            + '<div class="linha"><b>Status:</b> ' + esc(String(status).replace(/_/g,' ')) + '</div>'
-            + '<div class="linha"><b>Data:</b> ' + esc(fmtData(quando)) + '</div>'
-            + (hash ? '<div class="linha"><b>Hash SHA-256:</b> ' + esc(String(hash)) + '</div>' : '')
-            + '<div class="linha" style="margin-top:10px"><a href="' + esc(baixar) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Abrir PDF assinado</a></div>';
-          show('ok', html);
+          show('ok', renderDoc(doc));
         }catch(e){
           show('err', '<b>Falha na consulta.</b><div class="linha">' + esc(e.message || e) + '</div>');
         }finally{
           btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Consultar';
         }
       }
-      btn.addEventListener('click', consultar);
-      input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); consultar(); } });
+
+      async function validarArquivo(){
+        var file = inputArquivo && inputArquivo.files && inputArquivo.files[0];
+        if(!file){ show('err','Selecione um arquivo PDF para validar.'); return; }
+        if(!/\.pdf$/i.test(file.name)){ show('err','O arquivo deve ser um PDF.'); return; }
+        btnArquivo.disabled = true; btnArquivo.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Validando...';
+        show('info','Conferindo o arquivo no banco oficial...');
+        try{
+          var buf = await file.arrayBuffer();
+          var bytes = new Uint8Array(buf);
+          var bin = '';
+          var chunk = 0x8000;
+          for (var i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+          var base64 = btoa(bin);
+          var r = await fetch(API + '/api/assinatura/publico/validar-upload', {
+            method:'POST', headers:{ 'Content-Type':'application/json' },
+            body: JSON.stringify({ pdfBase64: base64, nomeArquivo: file.name })
+          });
+          var j = await r.json();
+          if(!r.ok || !j || j.ok === false || j.encontrado === false || j.integro === false){
+            var msg = (j && (j.erro || j.mensagem || j.message || j.motivo)) || 'Arquivo não confirmado na base oficial.';
+            show('err', '<b>Arquivo não confirmado.</b><div class="linha">' + esc(msg) + '</div>');
+            return;
+          }
+          var doc = j.documento || j.doc || {};
+          var extra = '<div class="linha" style="margin-top:6px;color:#166534"><b>Integridade confirmada.</b> ' + esc(j.mensagem || 'O arquivo corresponde a um registro oficial.') + '</div>';
+          show('ok', renderDoc(doc, extra));
+        }catch(e){
+          show('err','<b>Falha ao validar o arquivo.</b><div class="linha">' + esc(e.message || e) + '</div>');
+        }finally{
+          btnArquivo.disabled = false; btnArquivo.innerHTML = '<i class="fa-solid fa-file-shield"></i> Validar anexo';
+        }
+      }
+
+      function pararQr(msg){
+        qr.ativo = false;
+        if(qr.raf){ cancelAnimationFrame(qr.raf); qr.raf = 0; }
+        if(qr.stream){ qr.stream.getTracks().forEach(function(t){ t.stop(); }); qr.stream = null; }
+        if(qrVideo) qrVideo.srcObject = null;
+        qrBox.style.display = 'none';
+        btnQr.style.display = '';
+        btnQrParar.style.display = 'none';
+        if(msg) qrStatus.textContent = msg;
+      }
+
+      async function loopQr(ts){
+        if(!qr.ativo) return;
+        if(ts - qr.ultimo > 280){
+          qr.ultimo = ts;
+          try{
+            if(qrVideo.readyState >= 2 && qrVideo.videoWidth){
+              var texto = '';
+              if(!qr.detectorTentado){
+                qr.detectorTentado = true;
+                if(window.BarcodeDetector){
+                  try{ qr.detector = new BarcodeDetector({ formats:['qr_code'] }); }catch(e){ qr.detector = null; }
+                }
+              }
+              if(qr.detector && qr.detector.detect){
+                var encontrados = await qr.detector.detect(qrVideo);
+                if(encontrados && encontrados.length) texto = encontrados[0].rawValue || '';
+              } else if(typeof window.jsQR === 'function'){
+                var w = qrVideo.videoWidth, h = qrVideo.videoHeight;
+                if(qrCanvas.width !== w || qrCanvas.height !== h){ qrCanvas.width = w; qrCanvas.height = h; }
+                var ctx = qrCanvas.getContext('2d', { willReadFrequently:true });
+                ctx.drawImage(qrVideo, 0, 0, w, h);
+                var img = ctx.getImageData(0,0,w,h);
+                var res = window.jsQR(img.data, w, h, { inversionAttempts:'dontInvert' });
+                if(res && res.data) texto = res.data;
+              }
+              var codigo = extrairCodigo(texto);
+              if(codigo){
+                pararQr('QR Code lido.');
+                ativarTab('codigo');
+                consultarCodigo(codigo, 'qr');
+                return;
+              }
+            }
+          }catch(e){}
+        }
+        qr.raf = requestAnimationFrame(loopQr);
+      }
+
+      async function iniciarQr(){
+        if(qr.ativo){ pararQr(); return; }
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ show('err','Este navegador não permite acesso ? câmera. Use o código ou envie o PDF.'); return; }
+        if(typeof window.BarcodeDetector === 'undefined' && typeof window.jsQR !== 'function'){ show('err','Leitor de QR Code indisponível neste navegador. Use o código ou envie o PDF.'); return; }
+        qrBox.style.display = 'block';
+        btnQr.style.display = 'none';
+        btnQrParar.style.display = '';
+        qrStatus.textContent = 'Abrindo câmera...';
+        try{
+          qr.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal:'environment' } }, audio:false });
+          qrVideo.srcObject = qr.stream;
+          await qrVideo.play();
+          qr.ativo = true;
+          qrStatus.textContent = 'Aponte a câmera para o QR Code do documento.';
+          qr.raf = requestAnimationFrame(loopQr);
+        }catch(e){
+          pararQr();
+          show('err','Não foi possível acessar a câmera. Verifique a permissão do navegador.');
+        }
+      }
+
+      btn.addEventListener('click', function(){ consultarCodigo(); });
+      input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); consultarCodigo(); } });
+      btnArquivo.addEventListener('click', validarArquivo);
+      btnQr.addEventListener('click', iniciarQr);
+      btnQrParar.addEventListener('click', function(){ pararQr('Leitura por QR Code cancelada.'); });
+
       var params = new URLSearchParams(location.search);
       var pre = params.get('codigo') || params.get('validar') || params.get('code');
-      if(pre){ input.value = pre; consultar(); }
+      if(pre){ input.value = pre; consultarCodigo(pre); }
     })();
     </script>
 </body>

@@ -31,6 +31,7 @@ $arquivos = @(
     'ficha-geral-compartilhar.js',
     'index.html',
     'transparencia-seguranca.html',
+    'jsQR.min.js',
     'js/pdf/pdf.min.js',
     'js/pdf/pdf.worker.min.js',
     'noticias.html',
