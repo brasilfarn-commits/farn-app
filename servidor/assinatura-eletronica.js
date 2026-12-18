@@ -1689,7 +1689,7 @@ async function handle(req, res, url, p) {
         detalhes: { titulo: doc.titulo, codigo: doc.codigo_validacao }
       });
 
-      db.prepare('DELETE FROM assinatura_auditoria WHERE documento_id = ?').run(documentoId);
+      try { db.prepare('DELETE FROM logs_auditoria WHERE documento_id = ?').run(documentoId); } catch (e) { /* compat: schema antigo */ }
       db.prepare('DELETE FROM documentos_signatarios WHERE documento_id = ?').run(documentoId);
       db.prepare('DELETE FROM documentos_eletronicos WHERE id = ?').run(documentoId);
 
