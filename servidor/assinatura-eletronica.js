@@ -1030,7 +1030,7 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
 
   const CM = 72 / 2.54;
   const BASE_W = Math.round(7 * CM);  // 7 cm
-  const BASE_H = Math.round(3 * CM);  // 3 cm
+  const BASE_H = Math.round(2 * CM);  // 2 cm
 
   // Caixa recebida do portal: coordenadas da pagina COMO O USUARIO VIU,
   // com origem no canto inferior esquerdo da previa.
@@ -1069,7 +1069,7 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
   const visual = (pos && pos.orientacao === 'vertical') ? -90 : 0;
   let angRaw = ((rot + visual) % 360 + 360) % 360;
 
-  // Carimbo desenhado em pagina temporaria horizontal (7x3cm) e incorporado.
+  // Carimbo desenhado em pagina temporaria horizontal (7x2cm) e incorporado.
   const stampDoc = await PDFDocument.create();
   const stamp = stampDoc.addPage([BASE_W, BASE_H]);
   const font = await stampDoc.embedFont(StandardFonts.Helvetica);
@@ -1105,8 +1105,8 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
 
   // Marca d'agua central
   if (wm) {
-    const wmMaxH = BASE_H - 8;
-    const wmMaxW = BASE_W - 60;
+    const wmMaxH = BASE_H - 4;
+    const wmMaxW = BASE_W - 70;
     const wmScale = Math.min(wmMaxW / wm.width, wmMaxH / wm.height);
     const wmW = wm.width * wmScale;
     const wmH = wm.height * wmScale;
@@ -1120,59 +1120,58 @@ async function aplicarAssinaturaNoPdf({ pdfBuffer, signatario, assinaturaPngBuff
   }
 
   // QR a direita
-  const qrSize = 34;
-  const qrX = BASE_W - qrSize - 4;
-  const qrY = topo - qrSize - 8;
+  const qrSize = 28;
+  const qrX = BASE_W - qrSize - 3;
+  const qrY = topo - qrSize - 5;
   stamp.drawImage(qr, { x: qrX, y: qrY, width: qrSize, height: qrSize });
-  stamp.drawText('Validar', { x: qrX + 6, y: qrY - 6, size: 4, font, color: rgb(0.2, 0.2, 0.2) });
+  stamp.drawText('Validar', { x: qrX + 3, y: qrY - 5, size: 3.5, font, color: rgb(0.2, 0.2, 0.2) });
 
   // Assinatura manuscrita a esquerda
-  const sigMaxW = 44;
-  const sigMaxH = 18;
+  const sigMaxW = 40;
+  const sigMaxH = 14;
   const sigScale = Math.min(sigMaxW / png.width, sigMaxH / png.height, 1);
   const sigW = png.width * sigScale;
   const sigH = png.height * sigScale;
-  stamp.drawImage(png, { x: 4, y: topo - sigH - 10, width: sigW, height: sigH });
+  stamp.drawImage(png, { x: 3, y: topo - sigH - 7, width: sigW, height: sigH });
   stamp.drawLine({
-    start: { x: 4, y: topo - sigH - 12 },
-    end: { x: 50, y: topo - sigH - 12 },
-    thickness: 0.4, color: rgb(0.3, 0.3, 0.3)
+    start: { x: 3, y: topo - sigH - 9 },
+    end: { x: 45, y: topo - sigH - 9 },
+    thickness: 0.35, color: rgb(0.3, 0.3, 0.3)
   });
   stamp.drawText('Assinatura do signatario', {
-    x: 4, y: topo - sigH - 18, size: 3.8, font,
-    color: rgb(0.25, 0.25, 0.25), maxWidth: 48
+    x: 3, y: topo - sigH - 14, size: 3.2, font,
+    color: rgb(0.25, 0.25, 0.25), maxWidth: 44
   });
 
   // Texto do carimbo
   const carimbo = textoCarimbo({ nome: signatario.nome_completo, cpf: signatario.cpf, dataHoraUtc, dataHoraLocal, urlValidacao });
-  const meioX = 54;
-  const meioLargura = BASE_W - 96;
+  const meioX = 48;
+  const meioLargura = BASE_W - 84;
   stamp.drawText('ASSINATURA ELETRONICA', {
-    x: meioX, y: topo - 9, size: 5.5, font: fontBold,
+    x: meioX, y: topo - 7, size: 4.8, font: fontBold,
     color: rgb(0.1, 0.28, 0.55), maxWidth: meioLargura
   });
   const nomeLinha = String(signatario.nome_completo || '').trim() + ' - CPF ' + formatarCpf(signatario.cpf);
   const linhasCompactas = [
-    'Assinado digitalmente',
     nomeLinha,
     'Data: ' + dataHoraLocal,
-    'Codigo: ' + codigoValidacao
+    'Cod: ' + codigoValidacao
   ];
-  let y = topo - 17;
+  let y = topo - 14;
   for (const linha of linhasCompactas) {
     const isNome = linha.indexOf('CPF') >= 0;
     stamp.drawText(linha, {
-      x: meioX, y, size: isNome ? 4.2 : 4.3, font: isNome ? fontBold : font,
+      x: meioX, y, size: isNome ? 3.8 : 3.6, font: isNome ? fontBold : font,
       color: rgb(0.1, 0.1, 0.1), maxWidth: meioLargura
     });
-    y -= 7;
+    y -= 6;
   }
 
   // Rodape tecnico
   const rodape = 'SHA-256: ' + String(hashSha256Atual || '').slice(0, 16) + '... | ' + codigoValidacao;
   stamp.drawText(rodape, {
-    x: 4, y: 3, size: 3.8, font, color: rgb(0.25, 0.25, 0.25),
-    maxWidth: BASE_W - 8
+    x: 3, y: 2, size: 3.2, font, color: rgb(0.25, 0.25, 0.25),
+    maxWidth: BASE_W - 6
   });
 
   const stampBytes = await stampDoc.save({ useObjectStreams: false });
@@ -1666,8 +1665,14 @@ async function handle(req, res, url, p) {
       if (!ehCriador && !meu) return json(res, { ok: false, erro: 'Sem permissao para excluir este documento.' }, 403), true;
 
       const alguemAssinou = signatarios.some(s => String(s.status || '').toUpperCase() === 'ASSINADO');
-      if (alguemAssinou || String(doc.status || '').toUpperCase() === 'ASSINADO' || String(doc.status || '').toUpperCase() === 'PARCIALMENTE_ASSINADO') {
+      const docAssinado = alguemAssinou || String(doc.status || '').toUpperCase() === 'ASSINADO' || String(doc.status || '').toUpperCase() === 'PARCIALMENTE_ASSINADO';
+      const autoProprio = String(doc.origem_fluxo || '').toUpperCase() === 'USUARIO_PARA_PROPRIO';
+      // Permite excluir documento assinado somente quando for "assinar por responsabilidade pr?pria" (autoassinado pelo pr?prio usu?rio).
+      if (docAssinado && !autoProprio) {
         return json(res, { ok: false, erro: 'Documento ja assinado nao pode ser excluido.' }, 409), true;
+      }
+      if (autoProprio && !ehCriador && !meu) {
+        return json(res, { ok: false, erro: 'Sem permissao para excluir este documento.' }, 403), true;
       }
 
       const apagarArquivos = [];

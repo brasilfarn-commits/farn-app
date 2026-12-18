@@ -269,7 +269,7 @@
       + '      <button type="button" class="fap-pos-mini" id="fap-pos-mais" title="Aumentar">+</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-centro">Centralizar</button>'
       + '      <button type="button" class="fap-btn fap-btn-sec fap-pos-ori" id="fap-pos-orientacao" title="Alternar orientação do carimbo">Horizontal</button>'
-      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padrão (7×3 cm)</button>'
+      + '      <button type="button" class="fap-btn fap-btn-sec" id="fap-pos-padrao">Tamanho padrão (7×2 cm)</button>'
       + '      <span id="fap-pos-tamanho" class="fap-muted"></span>'
       + '    </div>'
       + '    <div class="fap-pos-barra" style="margin-top:8px;justify-content:flex-end">'
@@ -306,7 +306,8 @@
 
     function setPosMsg(html) { container.querySelector('#fap-pos-msg').innerHTML = html || ''; }
     function proporcaoPos() {
-      return (posCtx && posCtx.orientacao === 'vertical') ? (7 / 4) : (4 / 7);
+      // carimbo padr?o 7cm (largura) x 2cm (altura) na horizontal
+      return (posCtx && posCtx.orientacao === 'vertical') ? (7 / 2) : (2 / 7);
     }
     function atualizarRotuloPos() {
       if (!posCtx) return;
@@ -742,7 +743,8 @@
         if (assinado || statusGeral === 'ASSINADO' || statusGeral === 'PARCIALMENTE_ASSINADO') {
           acoes += '<a class="fap-btn fap-btn-sec" href="' + esc((API || '') + '/api/assinatura/publico/baixar?codigo=' + encodeURIComponent(doc.codigo_validacao || '')) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Ver PDF</a>';
         }
-        var podeExcluir = !assinado && (enviado || auto || podeAssinar);
+        // Excluir: pr?prios (responsabilidade pr?pria) mesmo j? assinados; enviados/pendentes n?o assinados tamb?m.
+        var podeExcluir = auto || (!assinado && (enviado || podeAssinar));
         if (podeExcluir) {
           acoes += '<button type="button" class="fap-btn fap-btn-sec" data-excluir="' + esc(doc.id) + '" style="border-color:#fecaca;color:#b91c1c;background:#fff5f5"><i class="fa-solid fa-trash"></i> Excluir</button>';
         }
@@ -774,7 +776,12 @@
           var id = btn.getAttribute('data-excluir');
           var doc = estado.docs.find(function (d) { return String(d.id) === String(id); });
           if (!doc) return;
-          var ok = confirm('Excluir este documento da lista?\n\n' + (doc.titulo || 'Documento') + '\n\nEsta a??o n?o pode ser desfeita.');
+          var msgConfirm = 'Excluir este documento da lista?\n\n' + (doc.titulo || 'Documento');
+          if (String(doc.origem_fluxo || '').toUpperCase() === 'USUARIO_PARA_PROPRIO' && (String(doc.status || '').toUpperCase() === 'ASSINADO' || String(doc.signatario_status || '').toUpperCase() === 'ASSINADO')) {
+            msgConfirm += '\n\nEste documento foi assinado por responsabilidade pr?pria. A exclus?o remove o registro e o arquivo assinado.';
+          }
+          msgConfirm += '\n\nEsta a??o n?o pode ser desfeita.';
+          var ok = confirm(msgConfirm);
           if (!ok) return;
           btn.disabled = true;
           btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...';
